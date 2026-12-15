@@ -5,7 +5,6 @@ import OrchestratorCore
 @MainActor
 struct MainPopoverView: View {
     @ObservedObject var model: AppModel
-    @Environment(\.openWindow) private var openWindow
 
     private var memoryFraction: Double {
         guard model.snapshot.totalMemoryGB > 0 else { return 0 }
@@ -101,8 +100,7 @@ struct MainPopoverView: View {
 
     private var pinButton: some View {
         Button {
-            openWindow(id: "panel")
-            NSApp.activate(ignoringOtherApps: true)
+            AppDelegate.shared?.showPanel()
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "pin")
@@ -321,8 +319,7 @@ struct MainPopoverView: View {
 
     private func openSettings(_ pane: SettingsPane) {
         model.pane = pane
-        openWindow(id: "settings")
-        NSApp.activate(ignoringOtherApps: true)
+        AppDelegate.shared?.showSettings(pane: pane)
     }
 
     // MARK: - Toast

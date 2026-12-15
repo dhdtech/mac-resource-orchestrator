@@ -6,6 +6,8 @@ import OrchestratorCore
 
 @MainActor
 final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
     @Published var snapshot = MachineSnapshot(processes: [], cpuPercent: 0, usedMemoryGB: 0,
                                               totalMemoryGB: 0, loadAverage: 0, coreCount: 1)
     @Published var sortKey: SortKey = .cpu
