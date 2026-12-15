@@ -654,7 +654,7 @@ private struct CardToolButton: View {
 struct LensSwitchToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button {
-            configuration.isOn.wrappedValue = !configuration.isOn.wrappedValue
+            configuration.isOn.toggle()
         } label: {
             ZStack(alignment: configuration.isOn ? .trailing : .leading) {
                 Capsule(style: .continuous)
@@ -666,7 +666,7 @@ struct LensSwitchToggleStyle: ToggleStyle {
                     .shadow(color: Theme.segOnShadow, radius: 1, x: 0, y: 1)
                     .padding(2)
             }
-            .animation(.easeOut(duration: 0.16), value: configuration.isOn.wrappedValue)
+            .animation(.easeOut(duration: 0.16), value: configuration.isOn)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

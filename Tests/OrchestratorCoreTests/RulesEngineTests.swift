@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import OrchestratorCore
 
-private func sample(_ pid: Int32, _ ppid: Int32 = 1, cpu: Double,
+private func sample(_ pid: Int32, ppid: Int32 = 1, cpu: Double,
                     rssGB: Double = 0, name: String = "claude") -> ProcessSample {
     ProcessSample(pid: pid, ppid: ppid, name: name, cpuPercent: cpu,
                   rssBytes: UInt64(rssGB * 1_073_741_824), uid: 501, isFrozen: false)
