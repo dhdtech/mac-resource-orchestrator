@@ -26,6 +26,24 @@ final class AppModel: ObservableObject {
         }
     }
     @Published var pane: SettingsPane = .rules
+    @Published var detailPid: Int32?
+    @Published var detailContext: String?
+
+    /// The process currently shown in the details sheet, looked up in the live snapshot.
+    var detailSample: ProcessSample? {
+        guard let pid = detailPid else { return nil }
+        return snapshot.processes.first { $0.pid == pid }
+    }
+
+    func showDetails(pid: Int32, context: String? = nil) {
+        detailContext = context
+        detailPid = pid
+    }
+
+    func closeDetails() {
+        detailPid = nil
+        detailContext = nil
+    }
 
     /// Alias for `pane` to match the selected-tab interface.
     var selectedTab: SettingsPane {

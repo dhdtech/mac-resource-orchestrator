@@ -53,7 +53,9 @@ public final class ProcessSampler {
                 pid: pid, ppid: Int32(bsd.pbi_ppid), name: name,
                 cpuPercent: cpuPct,
                 rssBytes: ru == 0 ? usage.ri_resident_size : 0,
-                uid: bsd.pbi_uid, isFrozen: frozen))
+                uid: bsd.pbi_uid, isFrozen: frozen,
+                path: executablePath(pid),
+                commandLine: commandLine(pid)))
         }
         prevCPU = newCPU
         prevTime = now
@@ -63,6 +65,26 @@ public final class ProcessSampler {
         return MachineSnapshot(processes: out, cpuPercent: min(100, totalCPU),
                                usedMemoryGB: used, totalMemoryGB: Double(totalMemoryBytes) / 1_073_741_824,
                                loadAverage: load, coreCount: coreCount)
+    }
+
+    /// Executable path via proc_pidpath; "" when denied or unavailable.
+    private func executablePath(_ pid: Int32) -> String {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let len = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        guard len > 0 else { return "" }
+        return String(cString: buffer)
+    }
+
+    /// Full argv via sysctl KERN_PROCARGS2; capped at ~1000 chars, "" when unavailable.
+    private func commandLine(_ pid: Int32) -> String {
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        var size = 0
+        guard sysctl(&mib, UInt32(mib.count), nil, &size, nil, 0) == 0, size > 4 else { return "" }
+        var buffer = [UInt8](repeating: 0, count: size)
+        guard sysctl(&mib, UInt32(mib.count), &buffer, &size, nil, 0) == 0, size > 4 else { return "" }
+        let data = Data(buffer[0..<min(size, buffer.count)])
+        let joined = ProcArgsParser.parse(data).joined(separator: " ")
+        return joined.count > 1000 ? String(joined.prefix(1000)) : joined
     }
 
     private func currentPIDs() -> [Int32] {

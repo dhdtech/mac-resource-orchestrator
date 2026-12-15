@@ -25,7 +25,7 @@ enum RowFormat {
 enum RowMetrics {
     static let cpuWidth: CGFloat = 46
     static let ramWidth: CGFloat = 56
-    static let actionsWidth: CGFloat = 80
+    static let actionsWidth: CGFloat = 112
     static let gap: CGFloat = 8
     static let childIndent: CGFloat = 50
 }
@@ -233,6 +233,7 @@ struct GroupRowView: View {
     let onToggleExpand: () -> Void
     let onToggleFreeze: () -> Void
     let onKillAll: () -> Void
+    let onShowDetails: () -> Void
 
     @State private var hovering = false
 
@@ -296,6 +297,12 @@ struct GroupRowView: View {
                      fontSize: 12)
 
             HStack(spacing: 4) {
+                RowIconButton(systemName: "info.circle",
+                              baseColor: Theme.muted,
+                              hoverColor: Theme.blue,
+                              hoverBackground: Theme.blue.opacity(0.1),
+                              accessibilityLabel: "Process details",
+                              action: onShowDetails)
                 if canAct {
                     RowIconButton(systemName: isFrozen ? "play.fill" : "pause.fill",
                                   baseColor: isFrozen ? Theme.blue : Theme.muted,
@@ -325,6 +332,7 @@ struct ChildRowView: View {
     let canAct: Bool
     let onToggleFreeze: () -> Void
     let onKill: () -> Void
+    let onShowDetails: () -> Void
 
     @State private var hovering = false
 
@@ -368,6 +376,12 @@ struct ChildRowView: View {
                      fontSize: 11.5)
 
             HStack(spacing: 4) {
+                RowIconButton(systemName: "info.circle",
+                              baseColor: Theme.muted,
+                              hoverColor: Theme.blue,
+                              hoverBackground: Theme.blue.opacity(0.1),
+                              accessibilityLabel: "Process details",
+                              action: onShowDetails)
                 if canAct {
                     RowIconButton(systemName: sample.isFrozen ? "play.fill" : "pause.fill",
                                   baseColor: sample.isFrozen ? Theme.blue : Theme.muted,
@@ -414,6 +428,7 @@ struct ProcessRowView: View {
     let canAct: Bool
     let onToggleFreeze: () -> Void
     let onKill: () -> Void
+    let onShowDetails: () -> Void
 
     @State private var hovering = false
 
@@ -460,6 +475,12 @@ struct ProcessRowView: View {
                      fontSize: 12)
 
             HStack(spacing: 4) {
+                RowIconButton(systemName: "info.circle",
+                              baseColor: Theme.muted,
+                              hoverColor: Theme.blue,
+                              hoverBackground: Theme.blue.opacity(0.1),
+                              accessibilityLabel: "Process details",
+                              action: onShowDetails)
                 if canAct {
                     RowIconButton(systemName: sample.isFrozen ? "play.fill" : "pause.fill",
                                   baseColor: sample.isFrozen ? Theme.blue : Theme.muted,

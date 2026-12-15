@@ -40,6 +40,14 @@ struct MainPopoverView: View {
         .background(.ultraThinMaterial)
         .background(Theme.panel)
         .animation(.easeOut(duration: 0.18), value: model.toast)
+        .sheet(isPresented: Binding(
+            get: { model.detailPid != nil },
+            set: { if !$0 { model.closeDetails() } }
+        )) {
+            if let pid = model.detailPid {
+                ProcessDetailView(model: model, pid: pid)
+            }
+        }
         .onAppear { model.start() }
     }
 
@@ -299,6 +307,16 @@ struct MainPopoverView: View {
             FooterRulesButton(armedCount: model.armedRuleCount) {
                 openSettings(.rules)
             }
+            HStack(spacing: 4) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 10.5, weight: .medium))
+                Text("Details")
+                    .font(.system(size: 10.5))
+            }
+            .foregroundColor(Theme.muted)
+            .padding(.leading, 6)
+            .help("Click ⓘ on any process row for executable path, command line and parent chain")
+            .accessibilityLabel("Process details: click the info icon on any process row")
             Spacer(minLength: 0)
             FooterStartupButton {
                 openSettings(.general)
@@ -369,13 +387,21 @@ struct GroupCardView: View {
                              canAct: canAct,
                              onToggleExpand: toggleExpanded,
                              onToggleFreeze: { model.toggleGroupFreeze(group) },
-                             onKillAll: { model.killGroup(group) })
+                             onKillAll: { model.killGroup(group) },
+                             onShowDetails: {
+                                 model.showDetails(pid: group.root.pid,
+                                                   context: "Root process of group \(group.name)")
+                             })
                 if isExpanded {
                     ForEach(visibleChildren) { sample in
                         ChildRowView(sample: sample,
                                      canAct: !ProcessControl.allowed([sample.pid], samples: model.snapshot.processes).isEmpty,
                                      onToggleFreeze: { model.toggleFreeze(sample) },
-                                     onKill: { model.kill(sample) })
+                                     onKill: { model.kill(sample) },
+                                     onShowDetails: {
+                                         model.showDetails(pid: sample.pid,
+                                                           context: "Member of group \(group.name)")
+                                     })
                     }
                     if hiddenCount > 0 {
                         ShowMoreButton(title: "Show \(hiddenCount) more") {
@@ -387,7 +413,11 @@ struct GroupCardView: View {
                 ProcessRowView(sample: group.root,
                                canAct: canAct,
                                onToggleFreeze: { model.toggleFreeze(group.root) },
-                               onKill: { model.kill(group.root) })
+                               onKill: { model.kill(group.root) },
+                               onShowDetails: {
+                                   model.showDetails(pid: group.root.pid,
+                                                     context: "Process · group \(group.name)")
+                               })
             }
         }
         .background(

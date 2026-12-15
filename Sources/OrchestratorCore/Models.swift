@@ -8,15 +8,19 @@ public struct ProcessSample: Identifiable, Equatable {
     public let rssBytes: UInt64
     public let uid: uid_t
     public let isFrozen: Bool
+    public let path: String            // executable path, "" when unavailable
+    public let commandLine: String     // argv joined with spaces, "" when unavailable
 
     public var id: Int32 { pid }
     public var rssGB: Double { Double(rssBytes) / 1_073_741_824 }
 
     public init(pid: Int32, ppid: Int32, name: String, cpuPercent: Double,
-                rssBytes: UInt64, uid: uid_t, isFrozen: Bool) {
+                rssBytes: UInt64, uid: uid_t, isFrozen: Bool,
+                path: String = "", commandLine: String = "") {
         self.pid = pid; self.ppid = ppid; self.name = name
         self.cpuPercent = cpuPercent; self.rssBytes = rssBytes
         self.uid = uid; self.isFrozen = isFrozen
+        self.path = path; self.commandLine = commandLine
     }
 }
 

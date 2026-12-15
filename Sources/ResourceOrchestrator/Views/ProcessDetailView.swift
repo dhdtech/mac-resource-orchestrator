@@ -1,0 +1,180 @@
+import SwiftUI
+import OrchestratorCore
+
+@MainActor
+struct ProcessDetailView: View {
+    @ObservedObject var model: AppModel
+    let pid: Int32
+
+    private var sample: ProcessSample? { model.detailSample }
+
+    private var chainText: String {
+        let chain = ProcessChain.chain(for: pid, in: model.snapshot.processes)
+        guard !chain.isEmpty else { return "Parent chain unavailable" }
+        return chain.map { "\($0.name)[\($0.pid)]" }.joined(separator: " ← ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            Rectangle()
+                .fill(Theme.line)
+                .frame(height: 1)
+            if let sample {
+                ScrollView(.vertical) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        statsRow(sample)
+                        detailSection("EXECUTABLE PATH") {
+                            let path = sample.path
+                            Text(path.isEmpty ? "Path unavailable" : path)
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .foregroundColor(path.isEmpty ? Theme.muted : Theme.ink)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        detailSection("COMMAND LINE") {
+                            commandLineBox(sample.commandLine)
+                        }
+                        detailSection("PARENT CHAIN") {
+                            Text(chainText)
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .foregroundColor(Theme.ink)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding(16)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Process exited")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.ink)
+                    Text("Process \(pid) is no longer running.")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.muted)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
+        }
+        .frame(width: 560, height: 470)
+        .background(Theme.panel)
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 10) {
+            ProcessTile(name: sample?.name ?? "?")
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    if let sample {
+                        Text(sample.name)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Text("pid \(sample.pid)")
+                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .foregroundColor(Theme.ink2)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Theme.tint)
+                            )
+                            .fixedSize()
+                    } else {
+                        Text("pid \(pid)")
+                            .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                            .foregroundColor(Theme.ink)
+                    }
+                }
+                if let context = model.detailContext {
+                    Text(context)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+            Spacer(minLength: 0)
+            RowIconButton(systemName: "xmark",
+                          baseColor: Theme.muted,
+                          hoverColor: Theme.ink,
+                          hoverBackground: Theme.tint,
+                          accessibilityLabel: "Close process details",
+                          action: { model.closeDetails() })
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
+    private func statsRow(_ s: ProcessSample) -> some View {
+        HStack(spacing: 10) {
+            statCard("CPU", "\(RowFormat.oneDecimal(s.cpuPercent))%", cpuStatColor(s.cpuPercent))
+            statCard("RAM", "\(RowFormat.gb(s.rssGB)) GB", Theme.ramStat)
+            statCard("STATE", s.isFrozen ? "Frozen" : "Running",
+                     s.isFrozen ? Theme.blueInk : Theme.greenInk)
+        }
+    }
+
+    private func statCard(_ label: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .kerning(0.7)
+                .foregroundColor(Theme.muted)
+            Text(value)
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .foregroundColor(color)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Theme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .stroke(Theme.line, lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private func detailSection<Content: View>(_ title: String,
+                                              @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .kerning(0.7)
+                .foregroundColor(Theme.muted)
+            content()
+        }
+    }
+
+    private func commandLineBox(_ commandLine: String) -> some View {
+        ScrollView(.vertical) {
+            Text(commandLine.isEmpty ? "Command line unavailable" : commandLine)
+                .font(.system(size: 11.5, design: .monospaced))
+                .foregroundColor(commandLine.isEmpty ? Theme.muted : Theme.ink)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+        }
+        .frame(minHeight: 44, maxHeight: 140)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Theme.tint)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .stroke(Theme.line, lineWidth: 1)
+        )
+    }
+}
