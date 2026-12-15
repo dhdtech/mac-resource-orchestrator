@@ -28,15 +28,34 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-            Rectangle()
-                .fill(Theme.line)
-                .frame(width: 1)
-            content
+        ZStack(alignment: .bottom) {
+            HStack(spacing: 0) {
+                sidebar
+                Rectangle()
+                    .fill(Theme.line)
+                    .frame(width: 1)
+                content
+            }
+            if let toast = model.toast {
+                Text(toast)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(Theme.toastInk)
+                    .lineLimit(1)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Theme.toastBg)
+                    )
+                    .shadow(color: Theme.cardShadow, radius: 10, x: 0, y: 4)
+                    .padding(.bottom, 22)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
         }
         .frame(minWidth: 720, minHeight: 520)
         .background(Theme.panel)
+        .animation(.easeOut(duration: 0.18), value: model.toast)
     }
 
     private var sidebar: some View {
@@ -112,32 +131,9 @@ struct SettingsView: View {
         case .rules:
             RulesSettingsView(model: model)
         case .general:
-            placeholder(title: "General",
-                        subtitle: "Menu bar readout, sampling interval and launch at login live here.",
-                        icon: "gearshape")
+            GeneralSettingsView(model: model)
         case .about:
-            placeholder(title: "About",
-                        subtitle: "Resource Orchestrator — menu bar process control.",
-                        icon: "info.circle")
+            AboutView()
         }
-    }
-
-    private func placeholder(title: String, subtitle: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(Theme.blueInk)
-                Text(title)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(Theme.ink)
-            }
-            Text(subtitle)
-                .font(.system(size: 12.5))
-                .foregroundColor(Theme.muted)
-            Spacer(minLength: 0)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

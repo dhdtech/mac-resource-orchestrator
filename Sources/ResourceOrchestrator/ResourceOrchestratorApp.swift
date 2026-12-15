@@ -36,6 +36,7 @@ struct MenuBarLabelView: View {
             Image(nsImage: MenuBarGlyph.image())
             if let text = model.menuBarText {
                 Text(text)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .monospacedDigit()
                     .lineLimit(1)
             }

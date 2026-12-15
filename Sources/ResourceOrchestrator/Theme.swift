@@ -41,6 +41,8 @@ public enum Theme {
     public static let segOn = color(light: 0xFFFFFF, dark: 0x3A3B40)
     public static let segOnShadow = color(light: 0x000000, dark: 0x000000, alphaLight: 0.12, alphaDark: 0.45)
     public static let sidebarBg = color(light: 0xF0F1F6, dark: 0xFFFFFF, alphaLight: 0.62, alphaDark: 0.03)
+    public static let toastBg = color(light: 0x1C1C1E, dark: 0x3A3B40, alphaLight: 0.92, alphaDark: 0.96)
+    public static let toastInk = color(light: 0xFFFFFF, dark: 0xFFFFFF)
 }
 
 extension NSColor {

@@ -73,6 +73,12 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func setSampleInterval(_ seconds: Double) {
+        var updated = settings
+        updated.sampleIntervalSeconds = seconds
+        settings = updated
+    }
+
     private func scheduleTimer() {
         timer?.invalidate()
         let interval = max(0.5, settings.sampleIntervalSeconds)

@@ -651,7 +651,7 @@ private struct CardToolButton: View {
     }
 }
 
-private struct LensSwitchToggleStyle: ToggleStyle {
+struct LensSwitchToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.wrappedValue = !configuration.isOn.wrappedValue
