@@ -20,5 +20,10 @@ cp "$ROOT/brand/bouncer/app-icon/AppIcon.icns" "$APP/Contents/Resources/AppIcon.
 cp "$ROOT/brand/bouncer/menubar/bouncer-template-18@2x.png" "$APP/Contents/Resources/"
 cp "$ROOT/brand/bouncer/menubar/bouncer-color-18@2x.png" "$APP/Contents/Resources/"
 sed "s/__VERSION__/$VERSION/g" "$ROOT/scripts/Info.plist" > "$APP/Contents/Info.plist"
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+if [[ -n "${CODESIGN_IDENTITY:-}" ]]; then
+  # DEVELOPMENT_TEAM is carried through by CI callers; codesign reads the team from the identity.
+  codesign --force --deep --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$APP"
+else
+  codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+fi
 echo "Built $APP ($VERSION)"

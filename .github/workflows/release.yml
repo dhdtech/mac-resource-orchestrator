@@ -1,0 +1,172 @@
+name: Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# Two quick pushes must not derive the same version and race for it.
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The release version is the GREATER of the tag-derived next version (newest `vX.Y.Z`
+      # tag + 1 patch; VERSION + 1 patch when no tag exists) and the VERSION file's own
+      # version, so VERSION wins when it is ahead of the tag-derived version — a push
+      # can no longer publish a version older than the one already shipped/bumped. A version
+      # whose tag already exists is never reused: it is bumped by one patch first.
+      # The version is stamped into VERSION locally (no commit, no tag) so package.sh
+      # stamps it into Info.plist.
+      - name: Compute and stamp release version
+        id: version
+        run: |
+          LATEST_TAG=$(git tag --list 'v[0-9]*' | sort -V | tail -1)
+          if [ -n "$LATEST_TAG" ]; then
+            BASE="${LATEST_TAG#v}"
+            TAG_NEXT="${BASE%.*}.$(( ${BASE##*.} + 1 ))"
+          else
+            FILE_VERSION=$(cat VERSION)
+            TAG_NEXT="${FILE_VERSION%.*}.$(( ${FILE_VERSION##*.} + 1 ))"
+          fi
+          FILE_VERSION=$(cat VERSION)
+          VERSION=$(printf '%s\n%s\n' "$FILE_VERSION" "$TAG_NEXT" | sort -V | tail -1)
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            VERSION="${VERSION%.*}.$(( ${VERSION##*.} + 1 ))"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$VERSION" > VERSION
+
+      - name: Import Developer ID certificate
+        env:
+          APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          KEYCHAIN_PATH=$RUNNER_TEMP/build.keychain
+          CERT_PATH=$RUNNER_TEMP/developer_id.p12
+
+          echo "$APPLE_CERTIFICATE_P12" | base64 --decode -o "$CERT_PATH"
+
+          security create-keychain -p "temp_keychain_password" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "temp_keychain_password" "$KEYCHAIN_PATH"
+
+          security import "$CERT_PATH" \
+            -k "$KEYCHAIN_PATH" \
+            -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign \
+            -T /usr/bin/productsign
+
+          security set-key-partition-list \
+            -S apple-tool:,apple: \
+            -s -k "temp_keychain_password" "$KEYCHAIN_PATH"
+
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+
+      - name: Build app
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          CODESIGN_IDENTITY: "Developer ID Application"
+          DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: ./scripts/package.sh "$VERSION" build
+
+      - name: Create DMG
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          mkdir -p dist
+          DMG="dist/ResourceOrchestrator-$VERSION-arm64.dmg"
+          STAGING=$(mktemp -d)
+          cp -R "build/Resource Orchestrator.app" "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+          hdiutil create \
+            -volname "Resource Orchestrator" \
+            -srcfolder "$STAGING" \
+            -ov -format UDZO \
+            "$DMG"
+          rm -rf "$STAGING"
+
+      - name: Notarize DMG
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          DMG="dist/ResourceOrchestrator-$VERSION-arm64.dmg"
+          echo "Notarizing: $DMG"
+          xcrun notarytool submit "$DMG" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_APP_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" \
+            --wait
+
+      - name: Staple notarization ticket
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          DMG="dist/ResourceOrchestrator-$VERSION-arm64.dmg"
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+
+      - name: Write latest.json
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          DMG="dist/ResourceOrchestrator-$VERSION-arm64.dmg"
+          SHA256=$(shasum -a 256 "$DMG" | awk '{print $1}')
+          SIZE=$(stat -f%z "$DMG")
+          RELEASED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+          cat > latest.json << JSON
+          {
+            "version": "$VERSION",
+            "tag": "v$VERSION",
+            "url": "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/ResourceOrchestrator-$VERSION-arm64.dmg",
+            "sha256": "$SHA256",
+            "size": $SIZE,
+            "releasedAt": "$RELEASED_AT",
+            "minOS": "13.0"
+          }
+          JSON
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          TAG="v$VERSION"
+          DMG="dist/ResourceOrchestrator-$VERSION-arm64.dmg"
+
+          echo "Version: $VERSION | Tag: $TAG | DMG: $DMG"
+
+          # Guard: if the version is already released, don't create a duplicate.
+          if git ls-remote --tags origin "$TAG" | grep -q .; then
+            echo "Tag $TAG already exists — skipping release creation."
+            exit 0
+          fi
+
+          # Create the tag at main's HEAD and the release in one step — the tag is
+          # created by this push-driven run, never manually.
+          gh release create "$TAG" "$DMG" latest.json \
+            --title "Resource Orchestrator $TAG" \
+            --notes-file scripts/release-notes.md \
+            --target main \
+            --repo "$GITHUB_REPOSITORY"
+
+      - name: Cleanup keychain
+        if: always()
+        run: security delete-keychain $RUNNER_TEMP/build.keychain || true

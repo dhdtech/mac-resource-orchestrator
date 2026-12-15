@@ -2,6 +2,9 @@
 
 # Resource Orchestrator
 
+[![Release](https://img.shields.io/github/v/release/dhdtech/mac-resource-orchestrator)](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest)
+[![Platform](https://img.shields.io/badge/macOS%2013%2B-arm64-lightgrey)](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest)
+
 **39 Claudes? They're leaving.**
 
 A tiny native macOS menu bar app that shows what is eating your CPU and memory, and lets you
@@ -25,7 +28,7 @@ kill, freeze or resume the aggressors in one click — or let ordered rules do i
 
 ## Install
 
-1. Download the latest `.dmg` from [Releases](../../releases/latest).
+1. Download the latest `.dmg` from [Releases](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest).
 2. Open the DMG and drag **Resource Orchestrator** to Applications.
 
 Requires macOS 13 (Ventura) or later, Apple silicon (arm64).
