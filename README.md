@@ -33,6 +33,27 @@ kill, freeze or resume the aggressors in one click — or let ordered rules do i
 
 Requires macOS 13 (Ventura) or later, Apple silicon (arm64).
 
+### Install locally from the command line
+
+```bash
+# Option A — download and install the latest published release (signed + notarized)
+gh release download --repo dhdtech/mac-resource-orchestrator --pattern '*.dmg' --dir /tmp/ro
+hdiutil attach /tmp/ro/ResourceOrchestrator-*-arm64.dmg -nobrowse
+cp -R "/Volumes/Resource Orchestrator/Resource Orchestrator.app" /Applications/
+hdiutil detach "/Volumes/Resource Orchestrator"
+xattr -dr com.apple.quarantine "/Applications/Resource Orchestrator.app" 2>/dev/null || true
+open "/Applications/Resource Orchestrator.app"
+
+# Option B — build from this checkout and install (ad-hoc signed, local only)
+./scripts/package.sh
+rm -rf "/Applications/Resource Orchestrator.app"
+cp -R "build/Resource Orchestrator.app" /Applications/
+open "/Applications/Resource Orchestrator.app"
+```
+
+The app lives in the menu bar (The Bouncer sunglasses icon) — there is no Dock icon. Local builds
+(Option B) are not notarized, so prefer Option A unless you are developing.
+
 ## Develop on this repo
 
 Requires macOS 13+ and the Swift 5.9+ toolchain. Xcode is optional — a CommandLineTools-only
