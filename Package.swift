@@ -2,24 +2,49 @@
 import Foundation
 import PackageDescription
 
-// Command Line Tools ships Swift Testing but not XCTest. When running on a
-// CLT-only toolchain, point the test target at the CLT Testing framework so
-// tests compile. Use ./scripts/test.sh to execute them (it also supplies -F to
-// SwiftPM's generated test runner, which plain `swift test` does not do).
-let cltRoot = "/Library/Developer/CommandLineTools"
-let cltFrameworks = "\(cltRoot)/Library/Developer/Frameworks"
-let cltInterop = "\(cltRoot)/Library/Developer/usr/lib"
-let cltOnly = FileManager.default.fileExists(atPath: "\(cltFrameworks)/Testing.framework")
-    && !FileManager.default.fileExists(atPath: "\(cltRoot)/Platforms")
+// Command Line Tools ships Swift Testing but not XCTest. Detect the active
+// developer directory the same way scripts/test.sh does (DEVELOPER_DIR, then
+// xcode-select -p). On a standalone-CLT toolchain point the test target at the
+// CLT Testing framework so tests compile; use ./scripts/test.sh to execute
+// them (it also supplies -F to SwiftPM's generated test runner, which plain
+// `swift test` does not do).
+func activeDeveloperDir() -> String {
+    if let override = ProcessInfo.processInfo.environment["DEVELOPER_DIR"], !override.isEmpty {
+        return override
+    }
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
+    process.arguments = ["-p"]
+    let pipe = Pipe()
+    process.standardOutput = pipe
+    process.standardError = FileHandle.nullDevice
+    do {
+        try process.run()
+        process.waitUntilExit()
+    } catch {
+        return ""
+    }
+    guard process.terminationStatus == 0,
+          let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)
+    else { return "" }
+    return output.trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+let developerDir = activeDeveloperDir()
+let testingFrameworks = "\(developerDir)/Library/Developer/Frameworks"
+let testingInterop = "\(developerDir)/Library/Developer/usr/lib"
+let cltOnly = !developerDir.isEmpty
+    && FileManager.default.fileExists(atPath: "\(testingFrameworks)/Testing.framework")
+    && !FileManager.default.fileExists(atPath: "\(developerDir)/Platforms")
 
 let testSwiftSettings: [SwiftSetting] = cltOnly
-    ? [.unsafeFlags(["-F", cltFrameworks])]
+    ? [.unsafeFlags(["-F", testingFrameworks])]
     : []
 let testLinkerSettings: [LinkerSetting] = cltOnly
     ? [.unsafeFlags([
-        "-F", cltFrameworks,
-        "-Xlinker", "-rpath", "-Xlinker", cltFrameworks,
-        "-Xlinker", "-rpath", "-Xlinker", cltInterop,
+        "-F", testingFrameworks,
+        "-Xlinker", "-rpath", "-Xlinker", testingFrameworks,
+        "-Xlinker", "-rpath", "-Xlinker", testingInterop,
         "-Xlinker", "-w"
     ])]
     : []
