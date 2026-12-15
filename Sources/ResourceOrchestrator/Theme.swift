@@ -3,17 +3,23 @@ import AppKit
 
 public enum Theme {
     static func color(light: UInt32, dark: UInt32, alpha: CGFloat = 1) -> Color {
+        color(light: light, dark: dark, alphaLight: alpha, alphaDark: alpha)
+    }
+
+    static func color(light: UInt32, dark: UInt32, alphaLight: CGFloat, alphaDark: CGFloat) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return NSColor(hex: isDark ? dark : light, alpha: alpha)
+            return NSColor(hex: isDark ? dark : light, alpha: isDark ? alphaDark : alphaLight)
         })
     }
-    public static let panel = color(light: 0xFAFAFC, dark: 0x1E1F23, alpha: 0.96)
+
+    public static let panel = color(light: 0xFAFAFC, dark: 0x1E1F23, alphaLight: 0.86, alphaDark: 0.84)
     public static let card = color(light: 0xFFFFFF, dark: 0x232428)
     public static let ink = color(light: 0x1C1C1E, dark: 0xF4F4F6)
     public static let ink2 = color(light: 0x48484A, dark: 0xB8B8BE)
     public static let muted = color(light: 0x636366, dark: 0xA0A0A6)
-    public static let line = color(light: 0x3C4347, dark: 0xFFFFFF, alpha: 0.14)
+    public static let line = color(light: 0x3C3C43, dark: 0xFFFFFF, alphaLight: 0.14, alphaDark: 0.1)
+    public static let lineStrong = color(light: 0x3C3C43, dark: 0xFFFFFF, alphaLight: 0.22, alphaDark: 0.18)
     public static let tint = color(light: 0x767680, dark: 0xFFFFFF, alpha: 0.08)
     public static let blue = color(light: 0x0A84FF, dark: 0x5FA8FF)
     public static let blueInk = color(light: 0x0057C2, dark: 0x5FA8FF)
@@ -25,7 +31,7 @@ public enum Theme {
     public static let cpuHot = color(light: 0xC81E1E, dark: 0xFF7A6E)
     public static let ramStat = color(light: 0x52525B, dark: 0x9A9AA1)
     public static let ruleInk = color(light: 0x1F6B3A, dark: 0x8EDCA6)
-    public static let ruleBg = color(light: 0x30B15A, dark: 0x4CC472, alpha: 0.14)
+    public static let ruleBg = color(light: 0x30B15A, dark: 0x4CC472, alphaLight: 0.12, alphaDark: 0.16)
     public static let focus = color(light: 0x0A6EDB, dark: 0x5FA8FF)
     public static let switchOff = color(light: 0x787880, dark: 0xFFFFFF, alpha: 0.32)
 }

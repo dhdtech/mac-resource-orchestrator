@@ -12,10 +12,17 @@ app target: arm64, macOS 13+.
 
 ```bash
 swift build
-swift test
+./scripts/test.sh           # run tests; adds Swift Testing framework flags on CLT-only machines
 ./scripts/package.sh        # build .app bundle + DMG, stamps Info.plist version from VERSION
 ./scripts/release-local.sh  # local release build/signing wrapper
 ```
+
+## Testing note
+
+- XCTest requires Xcode. On Command-Line-Tools-only machines XCTest is unavailable; write tests
+  with Swift Testing (`import Testing`, `@Test`, `#expect`) and run them through
+  `./scripts/test.sh`. Plain `swift test` builds there but does not execute Swift Testing tests.
+- On machines with Xcode, `swift test` / `./scripts/test.sh` both work normally.
 
 ## Architecture
 

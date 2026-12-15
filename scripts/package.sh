@@ -2,6 +2,10 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="${1:-$(cat "$ROOT/VERSION")}"
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Invalid version '$VERSION': expected MAJOR.MINOR.PATCH" >&2
+  exit 1
+fi
 OUT="${2:-$ROOT/build}"
 APP="$OUT/Resource Orchestrator.app"
 

@@ -2,19 +2,20 @@
 import Foundation
 import PackageDescription
 
-// Command Line Tools ships Swift Testing but not XCTest. When XCTest is absent
-// and the CLT Testing framework is present, point the test target at it so
-// `swift test` works without extra command-line flags.
-let cltFrameworks = "/Library/Developer/CommandLineTools/Library/Developer/Frameworks"
-let cltInterop = "/Library/Developer/CommandLineTools/Library/Developer/usr/lib"
-let needsCLTTesting = FileManager.default.fileExists(atPath: "\(cltFrameworks)/Testing.framework")
-    && !FileManager.default.fileExists(atPath: "\(cltFrameworks)/XCTest.framework")
-    && !FileManager.default.fileExists(atPath: "/Applications/Xcode.app")
+// Command Line Tools ships Swift Testing but not XCTest. When running on a
+// CLT-only toolchain, point the test target at the CLT Testing framework so
+// tests compile. Use ./scripts/test.sh to execute them (it also supplies -F to
+// SwiftPM's generated test runner, which plain `swift test` does not do).
+let cltRoot = "/Library/Developer/CommandLineTools"
+let cltFrameworks = "\(cltRoot)/Library/Developer/Frameworks"
+let cltInterop = "\(cltRoot)/Library/Developer/usr/lib"
+let cltOnly = FileManager.default.fileExists(atPath: "\(cltFrameworks)/Testing.framework")
+    && !FileManager.default.fileExists(atPath: "\(cltRoot)/Platforms")
 
-let testSwiftSettings: [SwiftSetting] = needsCLTTesting
+let testSwiftSettings: [SwiftSetting] = cltOnly
     ? [.unsafeFlags(["-F", cltFrameworks])]
     : []
-let testLinkerSettings: [LinkerSetting] = needsCLTTesting
+let testLinkerSettings: [LinkerSetting] = cltOnly
     ? [.unsafeFlags([
         "-F", cltFrameworks,
         "-Xlinker", "-rpath", "-Xlinker", cltFrameworks,
