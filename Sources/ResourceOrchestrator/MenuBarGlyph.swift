@@ -8,7 +8,7 @@ enum MenuBarGlyph {
             img.isTemplate = true
             return img
         }
-        let fallback = NSImage(systemSymbolName: "eyeglasses", accessibilityDescription: "Resource Orchestrator")
+        let fallback = NSImage(systemSymbolName: "eyeglasses", accessibilityDescription: "Mac Resource Orchestrator")
             ?? NSImage()
         fallback.isTemplate = true
         return fallback

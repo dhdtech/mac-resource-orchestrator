@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
 
-        let open = NSMenuItem(title: "Open Resource Orchestrator",
+        let open = NSMenuItem(title: "Open Mac Resource Orchestrator",
                               action: #selector(openFromMenu),
                               keyEquivalent: "")
         open.target = self
@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "Quit Resource Orchestrator",
+        let quit = NSMenuItem(title: "Quit Mac Resource Orchestrator",
                               action: #selector(quitFromMenu),
                               keyEquivalent: "q")
         quit.target = self
@@ -206,6 +206,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             button.attributedTitle = NSAttributedString(string: "", attributes: [.font: font])
         }
-        button.setAccessibilityLabel(text.map { "Resource Orchestrator, \($0)" } ?? "Resource Orchestrator")
+        button.setAccessibilityLabel(text.map { "Mac Resource Orchestrator, \($0)" } ?? "Mac Resource Orchestrator")
     }
 }

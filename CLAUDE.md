@@ -1,11 +1,11 @@
-# CLAUDE.md — Resource Orchestrator
+# CLAUDE.md — Mac Resource Orchestrator
 
 ## Purpose
 
 Native macOS menu bar app that shows the machine's CPU and memory aggressors, lets the user
 kill, freeze or resume processes instantly, groups processes by real parent/child ancestry, and
 runs ordered rule presets that act automatically. Swift + SwiftUI only; no Electron/web runtime.
-App name: `Resource Orchestrator`; bundle id `io.dhdtech.mac-resource-orchestrator`;
+App name: `Mac Resource Orchestrator`; bundle id `io.dhdtech.mac-resource-orchestrator`;
 app target: arm64, macOS 13+.
 
 ## Commands

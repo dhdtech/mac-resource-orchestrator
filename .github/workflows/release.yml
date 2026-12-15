@@ -90,10 +90,10 @@ jobs:
           mkdir -p dist
           DMG="dist/ResourceOrchestrator-$VERSION-arm64.dmg"
           STAGING=$(mktemp -d)
-          cp -R "build/Resource Orchestrator.app" "$STAGING/"
+          cp -R "build/Mac Mac Resource Orchestrator.app" "$STAGING/"
           ln -s /Applications "$STAGING/Applications"
           hdiutil create \
-            -volname "Resource Orchestrator" \
+            -volname "Mac Resource Orchestrator" \
             -srcfolder "$STAGING" \
             -ov -format UDZO \
             "$DMG"
@@ -162,7 +162,7 @@ jobs:
           # Create the tag at main's HEAD and the release in one step — the tag is
           # created by this push-driven run, never manually.
           gh release create "$TAG" "$DMG" latest.json \
-            --title "Resource Orchestrator $TAG" \
+            --title "Mac Resource Orchestrator $TAG" \
             --notes-file scripts/release-notes.md \
             --target main \
             --repo "$GITHUB_REPOSITORY"

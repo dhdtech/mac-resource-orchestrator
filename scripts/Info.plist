@@ -5,7 +5,9 @@
 	<key>CFBundleIdentifier</key>
 	<string>io.dhdtech.mac-resource-orchestrator</string>
 	<key>CFBundleName</key>
-	<string>Resource Orchestrator</string>
+	<string>Mac Resource Orchestrator</string>
+	<key>CFBundleDisplayName</key>
+	<string>Mac Resource Orchestrator</string>
 	<key>CFBundleExecutable</key>
 	<string>ResourceOrchestrator</string>
 	<key>CFBundlePackageType</key>

@@ -1,10 +1,10 @@
-## Resource Orchestrator
+## Mac Resource Orchestrator
 
 Signed, notarized macOS DMG — arm64 (Apple Silicon), macOS 13+.
 
 ### Install
 1. Download `ResourceOrchestrator-*.dmg`
-2. Open the DMG and drag **Resource Orchestrator** to Applications
+2. Open the DMG and drag **Mac Resource Orchestrator** to Applications
 3. Launch — macOS will verify the notarization automatically
 
 ### Auto-update

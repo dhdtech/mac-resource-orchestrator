@@ -7,7 +7,7 @@ if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 OUT="${2:-$ROOT/build}"
-APP="$OUT/Resource Orchestrator.app"
+APP="$OUT/Mac Resource Orchestrator.app"
 
 cd "$ROOT"
 swift build -c release --arch arm64

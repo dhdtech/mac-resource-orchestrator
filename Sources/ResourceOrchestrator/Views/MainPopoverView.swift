@@ -59,7 +59,7 @@ struct MainPopoverView: View {
                 HStack(spacing: 8) {
                     brandMark
                     HStack(spacing: 3) {
-                        Text("Resource")
+                        Text("Mac Resource")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(Theme.ink)
                         Text("Orchestrator")
@@ -92,18 +92,7 @@ struct MainPopoverView: View {
     }
 
     private var brandMark: some View {
-        Text("RO")
-            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-            .foregroundColor(.white)
-            .frame(width: 22, height: 22)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(LinearGradient(colors: [Theme.blue, Theme.blueInk],
-                                         startPoint: .topLeading,
-                                         endPoint: .bottomTrailing))
-            )
-            .shadow(color: Theme.blue.opacity(0.3), radius: 3, x: 0, y: 2)
-            .accessibilityHidden(true)
+        AppMarkView(size: 22)
     }
 
     private var pinButton: some View {

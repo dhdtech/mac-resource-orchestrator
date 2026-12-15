@@ -35,7 +35,7 @@ struct AboutView: View {
             Text("About")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundColor(Theme.ink)
-            Text("Resource Orchestrator for macOS.")
+            Text("Mac Resource Orchestrator for macOS.")
                 .font(.system(size: 11.5))
                 .foregroundColor(Theme.muted)
                 .lineSpacing(2)
@@ -52,7 +52,7 @@ struct AboutView: View {
         VStack(spacing: 0) {
             mark
                 .padding(.bottom, 10)
-            Text("Resource Orchestrator")
+            Text("Mac Resource Orchestrator")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(Theme.ink)
             Text("Version \(version) (\(build))")
@@ -79,20 +79,10 @@ struct AboutView: View {
         )
         .shadow(color: Theme.cardShadow, radius: 1.5, x: 0, y: 1)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Resource Orchestrator, version \(version), build \(build). Native menu bar app.")
+        .accessibilityLabel("Mac Resource Orchestrator, version \(version), build \(build). Native menu bar app.")
     }
 
     private var mark: some View {
-        Text("RO")
-            .font(.system(size: 15, weight: .bold, design: .monospaced))
-            .foregroundColor(Theme.switchKnob)
-            .frame(width: 44, height: 44)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(LinearGradient(colors: [Theme.blue, Theme.blueInk],
-                                         startPoint: .topLeading,
-                                         endPoint: .bottomTrailing))
-            )
-            .accessibilityHidden(true)
+        AppMarkView(size: 44)
     }
 }

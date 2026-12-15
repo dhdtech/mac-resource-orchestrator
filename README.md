@@ -1,6 +1,6 @@
 ![The Bouncer — 39 Claudes? They're leaving.](brand/bouncer/github/readme-banner-1280x320.png)
 
-# Resource Orchestrator
+# Mac Resource Orchestrator
 
 [![Release](https://img.shields.io/github/v/release/dhdtech/mac-resource-orchestrator)](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest)
 [![Platform](https://img.shields.io/badge/macOS%2013%2B-arm64-lightgrey)](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest)
@@ -31,10 +31,10 @@ kill, freeze or resume the aggressors in one click — or let ordered rules do i
 One command — downloads the latest release, installs it to Applications and opens it:
 
 ```bash
-URL=$(curl -sL https://api.github.com/repos/dhdtech/mac-resource-orchestrator/releases/latest | grep -o 'https://[^"]*arm64\.dmg' | head -1) && curl -L -o /tmp/RO.dmg "$URL" && MNT=$(hdiutil attach /tmp/RO.dmg -nobrowse | grep -o '/Volumes/.*' | head -1) && pkill -x ResourceOrchestrator 2>/dev/null; rm -rf "/Applications/Resource Orchestrator.app" && cp -R "$MNT/Resource Orchestrator.app" /Applications/ && hdiutil detach "$MNT" && open "/Applications/Resource Orchestrator.app" && xattr -dr com.apple.quarantine "/Applications/Resource Orchestrator.app" 2>/dev/null
+URL=$(curl -sL https://api.github.com/repos/dhdtech/mac-resource-orchestrator/releases/latest | grep -o 'https://[^"]*arm64\.dmg' | head -1) && curl -L -o /tmp/RO.dmg "$URL" && MNT=$(hdiutil attach /tmp/RO.dmg -nobrowse | grep -o '/Volumes/.*' | head -1) && pkill -x ResourceOrchestrator 2>/dev/null; rm -rf "/Applications/Mac Resource Orchestrator.app" && cp -R "$MNT/Resource Orchestrator.app" /Applications/ && hdiutil detach "$MNT" && open "/Applications/Mac Resource Orchestrator.app" && xattr -dr com.apple.quarantine "/Applications/Mac Resource Orchestrator.app" 2>/dev/null
 ```
 
-Or manually: download the latest `.dmg` from [Releases](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest), open it and drag **Resource Orchestrator** to Applications.
+Or manually: download the latest `.dmg` from [Releases](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest), open it and drag **Mac Resource Orchestrator** to Applications.
 
 Requires macOS 13 (Ventura) or later, Apple silicon (arm64).
 
@@ -44,16 +44,16 @@ Requires macOS 13 (Ventura) or later, Apple silicon (arm64).
 # Option A — download and install the latest published release (signed + notarized)
 gh release download --repo dhdtech/mac-resource-orchestrator --pattern '*.dmg' --dir /tmp/ro
 hdiutil attach /tmp/ro/ResourceOrchestrator-*-arm64.dmg -nobrowse
-cp -R "/Volumes/Resource Orchestrator/Resource Orchestrator.app" /Applications/
-hdiutil detach "/Volumes/Resource Orchestrator"
-xattr -dr com.apple.quarantine "/Applications/Resource Orchestrator.app" 2>/dev/null || true
-open "/Applications/Resource Orchestrator.app"
+cp -R "/Volumes/Mac Resource Orchestrator/Mac Resource Orchestrator.app" /Applications/
+hdiutil detach "/Volumes/Mac Resource Orchestrator"
+xattr -dr com.apple.quarantine "/Applications/Mac Resource Orchestrator.app" 2>/dev/null || true
+open "/Applications/Mac Resource Orchestrator.app"
 
 # Option B — build from this checkout and install (ad-hoc signed, local only)
 ./scripts/package.sh
-rm -rf "/Applications/Resource Orchestrator.app"
-cp -R "build/Resource Orchestrator.app" /Applications/
-open "/Applications/Resource Orchestrator.app"
+rm -rf "/Applications/Mac Resource Orchestrator.app"
+cp -R "build/Mac Resource Orchestrator.app" /Applications/
+open "/Applications/Mac Resource Orchestrator.app"
 ```
 
 The app lives in the menu bar (The Bouncer sunglasses icon) — there is no Dock icon. Local builds
