@@ -1,0 +1,519 @@
+import SwiftUI
+import Foundation
+import OrchestratorCore
+
+enum RowFormat {
+    static func oneDecimal(_ value: Double) -> String {
+        String(format: "%.1f", value)
+    }
+
+    static func zeroDecimal(_ value: Double) -> String {
+        String(format: "%.0f", value)
+    }
+
+    static func compact(_ value: Double) -> String {
+        if value == value.rounded() { return String(format: "%.0f", value) }
+        return String(format: "%.1f", value)
+    }
+
+    static func gb(_ value: Double) -> String {
+        if value > 0 && value < 1 { return String(format: "%.2f", value) }
+        return String(format: "%.1f", value)
+    }
+}
+
+enum RowMetrics {
+    static let cpuWidth: CGFloat = 46
+    static let ramWidth: CGFloat = 56
+    static let actionsWidth: CGFloat = 80
+    static let gap: CGFloat = 8
+    static let childIndent: CGFloat = 50
+}
+
+func cpuStatColor(_ value: Double) -> Color {
+    if value >= 50 { return Theme.cpuHot }
+    if value >= 20 { return Theme.cpuStat }
+    return Theme.ink
+}
+
+struct ProcessTile: View {
+    let name: String
+
+    private var initial: String {
+        guard let first = name.trimmingCharacters(in: .whitespaces).first else { return "?" }
+        return String(first).uppercased()
+    }
+
+    private var gradientColors: [Color] {
+        let key = name.lowercased()
+        if key.contains("claude") { return [Theme.cpuStat, Theme.red] }
+        if key.contains("chrome") { return [Theme.blue, Theme.blueInk] }
+        if key.contains("docker") { return [Theme.blue, Theme.blueInk] }
+        if key.contains("cursor") { return [Theme.ink2, Theme.ink] }
+        if key.contains("node") { return [Theme.green, Theme.greenInk] }
+        return [Theme.muted, Theme.ink2]
+    }
+
+    var body: some View {
+        Text(initial)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundColor(.white)
+            .frame(width: 30, height: 30)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(LinearGradient(colors: gradientColors,
+                                         startPoint: .topLeading,
+                                         endPoint: .bottomTrailing))
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+struct ShareStrip: View {
+    let group: ProcessGroup
+
+    private struct Bar: Identifiable {
+        let id: Int
+        let width: CGFloat
+        let isHot: Bool
+        let isRemainder: Bool
+    }
+
+    private var bars: [Bar] {
+        let samples = ([group.root] + group.children)
+            .filter { $0.cpuPercent > 0 }
+            .sorted { $0.cpuPercent > $1.cpuPercent }
+        guard !samples.isEmpty else {
+            return [Bar(id: 0, width: 18, isHot: false, isRemainder: true)]
+        }
+        let top = Array(samples.prefix(4))
+        let maxCPU = top.first?.cpuPercent ?? 1
+        let isHot = group.cpuPercent >= 50
+        var result: [Bar] = top.enumerated().map { index, sample in
+            let ratio = maxCPU > 0 ? sample.cpuPercent / maxCPU : 0
+            let width = max(4, min(14, CGFloat(ratio) * 14))
+            return Bar(id: index, width: width, isHot: isHot && index == 0, isRemainder: false)
+        }
+        if samples.count > top.count {
+            result.append(Bar(id: 5, width: 22, isHot: false, isRemainder: true))
+        }
+        return result
+    }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(bars) { bar in
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(barColor(bar))
+                    .frame(width: bar.width, height: 6)
+            }
+        }
+        .frame(height: 6)
+        .frame(maxWidth: 90, alignment: .leading)
+        .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("CPU share by process")
+    }
+
+    private func barColor(_ bar: Bar) -> Color {
+        if bar.isRemainder { return Theme.muted.opacity(0.35) }
+        if bar.isHot { return Theme.cpuHot }
+        return Theme.cpuStat
+    }
+}
+
+struct StatCell: View {
+    let label: String?
+    let value: String
+    let unit: String
+    let valueColor: Color
+    let weight: Font.Weight
+    let width: CGFloat
+    let fontSize: CGFloat
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            if let label = label {
+                Text(label)
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .kerning(0.7)
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(value)
+                    .font(.system(size: fontSize, weight: weight, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundColor(valueColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(unit)
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+            }
+        }
+        .frame(width: width, alignment: .trailing)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label ?? "") \(value)\(unit)")
+    }
+}
+
+struct RowIconButton: View {
+    let systemName: String
+    let baseColor: Color
+    let hoverColor: Color
+    let hoverBackground: Color
+    let accessibilityLabel: String
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(hovering ? hoverColor : baseColor)
+                .frame(width: 26, height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(hovering ? hoverBackground : Color.clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(accessibilityLabel)
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+struct KillAllButton: View {
+    let accessibilityLabel: String
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text("Kill all")
+                .font(.system(size: 10, weight: .semibold))
+                .lineLimit(1)
+                .foregroundColor(hovering ? Theme.redInk : Theme.ink2)
+                .padding(.horizontal, 6)
+                .frame(height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(hovering ? Theme.red.opacity(0.12) : Theme.tint)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Kill all (SIGTERM → SIGKILL)")
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+private struct ProtectedLock: View {
+    var body: some View {
+        Image(systemName: "lock.fill")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(Theme.muted)
+            .frame(width: 26, height: 26)
+            .help("Protected process — actions disabled")
+            .accessibilityLabel("Protected process, actions disabled")
+    }
+}
+
+struct GroupRowView: View {
+    let group: ProcessGroup
+    let isExpanded: Bool
+    let canAct: Bool
+    let onToggleExpand: () -> Void
+    let onToggleFreeze: () -> Void
+    let onKillAll: () -> Void
+
+    @State private var hovering = false
+
+    private var count: Int { group.children.count + 1 }
+    private var isFrozen: Bool { group.root.isFrozen }
+
+    var body: some View {
+        HStack(spacing: RowMetrics.gap) {
+            Button(action: onToggleExpand) {
+                HStack(spacing: 9) {
+                    ProcessTile(name: group.name)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 5) {
+                            Text(group.name)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.ink)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Text("\(count)")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundColor(Theme.ink2)
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                        .fill(Theme.tint)
+                                )
+                                .fixedSize()
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 8, weight: .semibold))
+                                .foregroundColor(Theme.muted)
+                                .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                                .animation(.easeInOut(duration: 0.14), value: isExpanded)
+                                .fixedSize()
+                        }
+                        ShareStrip(group: group)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("\(group.name), \(count) processes, \(RowFormat.oneDecimal(group.cpuPercent))% CPU, \(RowFormat.gb(group.rssGB)) GB RAM")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+
+            StatCell(label: "CPU",
+                     value: RowFormat.oneDecimal(group.cpuPercent),
+                     unit: "%",
+                     valueColor: cpuStatColor(group.cpuPercent),
+                     weight: .semibold,
+                     width: RowMetrics.cpuWidth,
+                     fontSize: 12)
+            StatCell(label: "RAM",
+                     value: RowFormat.gb(group.rssGB),
+                     unit: "GB",
+                     valueColor: Theme.ramStat,
+                     weight: .medium,
+                     width: RowMetrics.ramWidth,
+                     fontSize: 12)
+
+            HStack(spacing: 4) {
+                if canAct {
+                    RowIconButton(systemName: isFrozen ? "play.fill" : "pause.fill",
+                                  baseColor: isFrozen ? Theme.blue : Theme.muted,
+                                  hoverColor: Theme.blue,
+                                  hoverBackground: Theme.blue.opacity(0.1),
+                                  accessibilityLabel: isFrozen ? "Resume all \(group.name) processes" : "Freeze all \(group.name) processes",
+                                  action: onToggleFreeze)
+                    KillAllButton(accessibilityLabel: "Kill all \(group.name) processes",
+                                  action: onKillAll)
+                } else {
+                    ProtectedLock()
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
+        }
+        .padding(.vertical, 9)
+        .padding(.leading, 11)
+        .padding(.trailing, 10)
+        .background(hovering ? Theme.tint : Color.clear)
+        .onHover { hovering = $0 }
+    }
+}
+
+struct ChildRowView: View {
+    let sample: ProcessSample
+    let canAct: Bool
+    let onToggleFreeze: () -> Void
+    let onKill: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: RowMetrics.gap) {
+            HStack(spacing: 6) {
+                Text(sample.name)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Theme.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text("pid \(sample.pid)")
+                    .font(.system(size: 10, weight: .regular, design: .monospaced))
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+                    .fixedSize()
+                if sample.isFrozen {
+                    Text("FROZEN")
+                        .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                        .kerning(0.4)
+                        .foregroundColor(Theme.blueInk)
+                        .fixedSize()
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            StatCell(label: nil,
+                     value: RowFormat.oneDecimal(sample.cpuPercent),
+                     unit: "%",
+                     valueColor: cpuStatColor(sample.cpuPercent),
+                     weight: .medium,
+                     width: RowMetrics.cpuWidth,
+                     fontSize: 11.5)
+            StatCell(label: nil,
+                     value: RowFormat.gb(sample.rssGB),
+                     unit: "GB",
+                     valueColor: Theme.ramStat,
+                     weight: .medium,
+                     width: RowMetrics.ramWidth,
+                     fontSize: 11.5)
+
+            HStack(spacing: 4) {
+                if canAct {
+                    RowIconButton(systemName: sample.isFrozen ? "play.fill" : "pause.fill",
+                                  baseColor: sample.isFrozen ? Theme.blue : Theme.muted,
+                                  hoverColor: Theme.blue,
+                                  hoverBackground: Theme.blue.opacity(0.1),
+                                  accessibilityLabel: sample.isFrozen
+                                    ? "Resume \(sample.name) pid \(sample.pid)"
+                                    : "Freeze \(sample.name) pid \(sample.pid)",
+                                  action: onToggleFreeze)
+                    RowIconButton(systemName: "xmark",
+                                  baseColor: Theme.muted,
+                                  hoverColor: Theme.red,
+                                  hoverBackground: Theme.red.opacity(0.1),
+                                  accessibilityLabel: "Kill \(sample.name) pid \(sample.pid)",
+                                  action: onKill)
+                } else {
+                    ProtectedLock()
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
+        }
+        .padding(.vertical, 7)
+        .padding(.leading, RowMetrics.childIndent)
+        .padding(.trailing, 10)
+        .background(hovering ? Theme.tint : Color.clear)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Theme.line)
+                .frame(height: 1)
+        }
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Theme.line)
+                .frame(width: 16, height: 1)
+                .offset(x: 20)
+        }
+        .onHover { hovering = $0 }
+    }
+}
+
+struct ProcessRowView: View {
+    let sample: ProcessSample
+    let canAct: Bool
+    let onToggleFreeze: () -> Void
+    let onKill: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: RowMetrics.gap) {
+            HStack(spacing: 9) {
+                ProcessTile(name: sample.name)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(sample.name)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.ink)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    HStack(spacing: 6) {
+                        Text("pid \(sample.pid)")
+                            .font(.system(size: 10, weight: .regular, design: .monospaced))
+                            .foregroundColor(Theme.muted)
+                            .lineLimit(1)
+                        if sample.isFrozen {
+                            Text("FROZEN")
+                                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                                .kerning(0.4)
+                                .foregroundColor(Theme.blueInk)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            StatCell(label: "CPU",
+                     value: RowFormat.oneDecimal(sample.cpuPercent),
+                     unit: "%",
+                     valueColor: cpuStatColor(sample.cpuPercent),
+                     weight: .semibold,
+                     width: RowMetrics.cpuWidth,
+                     fontSize: 12)
+            StatCell(label: "RAM",
+                     value: RowFormat.gb(sample.rssGB),
+                     unit: "GB",
+                     valueColor: Theme.ramStat,
+                     weight: .medium,
+                     width: RowMetrics.ramWidth,
+                     fontSize: 12)
+
+            HStack(spacing: 4) {
+                if canAct {
+                    RowIconButton(systemName: sample.isFrozen ? "play.fill" : "pause.fill",
+                                  baseColor: sample.isFrozen ? Theme.blue : Theme.muted,
+                                  hoverColor: Theme.blue,
+                                  hoverBackground: Theme.blue.opacity(0.1),
+                                  accessibilityLabel: sample.isFrozen
+                                    ? "Resume \(sample.name) pid \(sample.pid)"
+                                    : "Freeze \(sample.name) pid \(sample.pid)",
+                                  action: onToggleFreeze)
+                    RowIconButton(systemName: "xmark",
+                                  baseColor: Theme.muted,
+                                  hoverColor: Theme.red,
+                                  hoverBackground: Theme.red.opacity(0.1),
+                                  accessibilityLabel: "Kill \(sample.name) pid \(sample.pid)",
+                                  action: onKill)
+                } else {
+                    ProtectedLock()
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
+        }
+        .padding(.vertical, 9)
+        .padding(.leading, 11)
+        .padding(.trailing, 10)
+        .background(hovering ? Theme.tint : Color.clear)
+        .onHover { hovering = $0 }
+    }
+}
+
+struct ShowMoreButton: View {
+    let title: String
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundColor(Theme.blueInk)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8)
+                .padding(.leading, RowMetrics.childIndent)
+                .padding(.trailing, 10)
+                .background(hovering ? Theme.tint : Color.clear)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Theme.line)
+                .frame(height: 1)
+        }
+        .onHover { hovering = $0 }
+    }
+}
