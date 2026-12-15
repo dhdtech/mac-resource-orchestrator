@@ -41,19 +41,28 @@ struct SettingsView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Settings")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(Theme.muted)
-                .padding(.horizontal, 10)
-                .padding(.top, 16)
-                .padding(.bottom, 6)
-            ForEach(SettingsPane.allCases) { pane in
-                sidebarButton(pane)
-            }
+            groupLabel("Automation")
+                .padding(.top, 14)
+            sidebarButton(.rules)
+            groupLabel("App")
+                .padding(.top, 10)
+            sidebarButton(.general)
+            sidebarButton(.about)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
+        .padding(.bottom, 10)
         .frame(width: 160, alignment: .topLeading)
+        .background(Theme.sidebarBg)
+    }
+
+    private func groupLabel(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(.system(size: 9, weight: .medium, design: .monospaced))
+            .kerning(1.0)
+            .foregroundColor(Theme.muted)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 4)
     }
 
     private func sidebarButton(_ pane: SettingsPane) -> some View {
@@ -68,18 +77,32 @@ struct SettingsView: View {
                 Text(pane.title)
                     .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
                 Spacer(minLength: 0)
+                if pane == .rules, model.armedRuleCount > 0 {
+                    Text("\(model.armedRuleCount)")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .foregroundColor(Theme.greenInk)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(Theme.ruleBg)
+                        )
+                        .accessibilityHidden(true)
+                }
             }
             .foregroundColor(isSelected ? Theme.ink : Theme.ink2)
             .padding(.horizontal, 10)
             .frame(height: 30)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected ? Theme.tint : Color.clear)
+                    .fill(isSelected ? Theme.segOn : Color.clear)
+                    .shadow(color: isSelected ? Theme.segOnShadow : Color.clear,
+                            radius: 1, x: 0, y: 1)
             )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(pane.title)
+        .accessibilityLabel(pane == .rules ? "\(pane.title), \(model.armedRuleCount) armed" : pane.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -87,9 +110,7 @@ struct SettingsView: View {
     private var content: some View {
         switch model.pane {
         case .rules:
-            placeholder(title: "Rules",
-                        subtitle: "Ordered automation presets. Rule editing arrives in the next step.",
-                        icon: "shield")
+            RulesSettingsView(model: model)
         case .general:
             placeholder(title: "General",
                         subtitle: "Menu bar readout, sampling interval and launch at login live here.",

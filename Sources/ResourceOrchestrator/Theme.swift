@@ -34,6 +34,13 @@ public enum Theme {
     public static let ruleBg = color(light: 0x30B15A, dark: 0x4CC472, alphaLight: 0.12, alphaDark: 0.16)
     public static let focus = color(light: 0x0A6EDB, dark: 0x5FA8FF)
     public static let switchOff = color(light: 0x787880, dark: 0xFFFFFF, alpha: 0.32)
+    public static let switchKnob = color(light: 0xFFFFFF, dark: 0xFFFFFF)
+    public static let cardHover = color(light: 0x767680, dark: 0xFFFFFF, alphaLight: 0.05, alphaDark: 0.05)
+    public static let cardShadow = color(light: 0x141E3C, dark: 0x000000, alphaLight: 0.06, alphaDark: 0.3)
+    public static let cardOutline = color(light: 0x141E3C, dark: 0xFFFFFF, alphaLight: 0.06, alphaDark: 0.07)
+    public static let segOn = color(light: 0xFFFFFF, dark: 0x3A3B40)
+    public static let segOnShadow = color(light: 0x000000, dark: 0x000000, alphaLight: 0.12, alphaDark: 0.45)
+    public static let sidebarBg = color(light: 0xF0F1F6, dark: 0xFFFFFF, alphaLight: 0.62, alphaDark: 0.03)
 }
 
 extension NSColor {

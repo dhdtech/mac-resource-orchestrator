@@ -130,6 +130,48 @@ final class AppModel: ObservableObject {
         rules.first { $0.id == id }?.title ?? "Rule"
     }
 
+    // MARK: - Rule mutations (every change persists via `rules.didSet`)
+
+    func addRule(_ rule: Rule) {
+        var updated = rules
+        updated.append(rule)
+        rules = updated
+    }
+
+    func removeRule(_ id: UUID) {
+        var updated = rules
+        updated.removeAll { $0.id == id }
+        rules = updated
+    }
+
+    func moveRule(_ id: UUID, by offset: Int) {
+        guard let from = rules.firstIndex(where: { $0.id == id }) else { return }
+        let to = from + offset
+        guard to >= 0, to < rules.count else { return }
+        var updated = rules
+        updated.swapAt(from, to)
+        rules = updated
+    }
+
+    func moveRule(_ draggedID: UUID, relativeTo targetID: UUID, after: Bool) {
+        guard draggedID != targetID,
+              let from = rules.firstIndex(where: { $0.id == draggedID }) else { return }
+        var updated = rules
+        let item = updated.remove(at: from)
+        guard let targetIdx = updated.firstIndex(where: { $0.id == targetID }) else {
+            updated.insert(item, at: min(from, updated.count))
+            rules = updated
+            return
+        }
+        let insertIdx = max(0, min(after ? targetIdx + 1 : targetIdx, updated.count))
+        updated.insert(item, at: insertIdx)
+        rules = updated
+    }
+
+    func ruleProgress(for ruleID: UUID, groupID: Int32) -> (elapsed: TimeInterval, over: Bool) {
+        engine.progress(ruleID: ruleID, groupID: groupID, now: Date().timeIntervalSince1970)
+    }
+
     func killGroup(_ g: ProcessGroup) {
         let pids = ProcessControl.allowed(g.allPIDs, samples: snapshot.processes)
         guard !pids.isEmpty else { return }
