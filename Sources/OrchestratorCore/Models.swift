@@ -24,7 +24,7 @@ public struct ProcessSample: Identifiable, Equatable {
     }
 }
 
-public struct MachineSnapshot {
+public struct MachineSnapshot: Equatable {
     public let processes: [ProcessSample]
     public let cpuPercent: Double
     public let usedMemoryGB: Double

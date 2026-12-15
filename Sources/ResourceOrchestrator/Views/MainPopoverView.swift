@@ -131,7 +131,7 @@ struct MainPopoverView: View {
         HStack {
             sortControl
             Spacer(minLength: 0)
-            Text("\(model.snapshot.processes.count) processes · \(model.groups.count) groups")
+            Text("\(model.snapshot.processes.count) processes · \(model.groupRows.count) groups")
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
                 .monospacedDigit()
@@ -291,18 +291,18 @@ struct MainPopoverView: View {
 
     private var processList: some View {
         ScrollView(.vertical) {
-            VStack(spacing: 7) {
-                if model.groups.isEmpty {
+            LazyVStack(spacing: 7) {
+                if model.groupRows.isEmpty {
                     Text("Sampling processes…")
                         .font(.system(size: 11.5))
                         .foregroundColor(Theme.muted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
                 } else {
-                    ForEach(model.groups) { group in
+                    ForEach(model.groupRows) { row in
                         GroupCardView(model: model,
-                                      group: group,
-                                      attachedContainers: attachedContainers(for: group))
+                                      row: row,
+                                      attachedContainers: attachedContainers(for: row.group))
                     }
                 }
             }
@@ -379,31 +379,27 @@ struct MainPopoverView: View {
 @MainActor
 struct GroupCardView: View {
     @ObservedObject var model: AppModel
-    let group: ProcessGroup
+    let row: GroupRowModel
     var attachedContainers: [ContainerSample] = []
 
-    private var isExpandable: Bool { !group.children.isEmpty || !attachedContainers.isEmpty }
+    private var group: ProcessGroup { row.group }
+    private var isExpandable: Bool { !row.sortedChildren.isEmpty || !attachedContainers.isEmpty }
     private var isExpanded: Bool { isExpandable && model.expanded.contains(group.id) }
-    private var canAct: Bool {
-        !ProcessControl.allowed(group.allPIDs, samples: model.snapshot.processes).isEmpty
-    }
-    private var sortedChildren: [ProcessSample] {
-        Grouping.sortedChildren(group.children, by: model.sortKey)
-    }
     private var showAll: Bool { model.showAllChildren.contains(group.id) }
-    private var visibleChildren: [ProcessSample] {
-        showAll ? sortedChildren : Array(sortedChildren.prefix(8))
+    private var visibleChildren: [ChildRowModel] {
+        showAll ? row.sortedChildren : Array(row.sortedChildren.prefix(8))
     }
     private var hiddenCount: Int {
-        max(0, sortedChildren.count - visibleChildren.count)
+        max(0, row.sortedChildren.count - visibleChildren.count)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             if isExpandable {
                 GroupRowView(group: group,
+                             shareBars: row.shareBars,
                              isExpanded: isExpanded,
-                             canAct: canAct,
+                             canAct: row.canAct,
                              onToggleExpand: toggleExpanded,
                              onToggleFreeze: { model.toggleGroupFreeze(group) },
                              onKillAll: { model.killGroup(group) },
@@ -412,15 +408,17 @@ struct GroupCardView: View {
                                                    context: "Root process of group \(group.name)")
                              })
                 if isExpanded {
-                    ForEach(visibleChildren) { sample in
-                        ChildRowView(sample: sample,
-                                     canAct: !ProcessControl.allowed([sample.pid], samples: model.snapshot.processes).isEmpty,
-                                     onToggleFreeze: { model.toggleFreeze(sample) },
-                                     onKill: { model.kill(sample) },
-                                     onShowDetails: {
-                                         model.showDetails(pid: sample.pid,
-                                                           context: "Member of group \(group.name)")
-                                     })
+                    LazyVStack(spacing: 0) {
+                        ForEach(visibleChildren) { child in
+                            ChildRowView(sample: child.sample,
+                                         canAct: child.canAct,
+                                         onToggleFreeze: { model.toggleFreeze(child.sample) },
+                                         onKill: { model.kill(child.sample) },
+                                         onShowDetails: {
+                                             model.showDetails(pid: child.sample.pid,
+                                                               context: "Member of group \(group.name)")
+                                         })
+                        }
                     }
                     if hiddenCount > 0 {
                         ShowMoreButton(title: "Show \(hiddenCount) more") {
@@ -433,7 +431,7 @@ struct GroupCardView: View {
                 }
             } else {
                 ProcessRowView(sample: group.root,
-                               canAct: canAct,
+                               canAct: row.canAct,
                                onToggleFreeze: { model.toggleFreeze(group.root) },
                                onKill: { model.kill(group.root) },
                                onShowDetails: {

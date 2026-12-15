@@ -4,7 +4,7 @@ import Combine
 import OrchestratorCore
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopoverDelegate {
     static weak var shared: AppDelegate?
 
     private var statusItem: NSStatusItem?
@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var panelWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private var cancellables = Set<AnyCancellable>()
+    private static let statusFont = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
 
     override init() {
         super.init()
@@ -31,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         statusItem = item
 
+        _ = popoverIfNeeded()
         updateStatusTitle()
         observeModel()
         AppModel.shared.start()
@@ -113,6 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let newPopover = NSPopover()
         newPopover.behavior = .transient
         newPopover.animates = true
+        newPopover.delegate = self
         let host = NSHostingController(rootView: MainPopoverView(model: AppModel.shared))
         host.preferredContentSize = NSSize(width: 848, height: 620)
         newPopover.contentViewController = host
@@ -133,11 +136,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func showPopover() {
         guard let button = statusItem?.button else { return }
         let p = popoverIfNeeded()
+        AppModel.shared.setPopoverVisible(true)
         if !p.isShown {
             p.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
         p.contentViewController?.view.window?.makeKey()
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    nonisolated func popoverDidClose(_ notification: Notification) {
+        Task { @MainActor in AppModel.shared.setPopoverVisible(false) }
     }
 
     // MARK: - Windows
@@ -197,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateStatusTitle() {
         guard let button = statusItem?.button else { return }
         let text = AppModel.shared.menuBarText
-        let font = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
+        let font = Self.statusFont
         if let text {
             button.attributedTitle = NSAttributedString(string: text, attributes: [
                 .font: font,

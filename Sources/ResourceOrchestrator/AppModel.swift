@@ -4,13 +4,43 @@ import AppKit
 import UserNotifications
 import OrchestratorCore
 
+struct ShareBar: Identifiable, Equatable {
+    let id: Int
+    let width: CGFloat
+    let isHot: Bool
+    let isRemainder: Bool
+}
+
+struct ChildRowModel: Identifiable {
+    let sample: ProcessSample
+    let canAct: Bool
+    var id: Int32 { sample.pid }
+}
+
+struct GroupRowModel: Identifiable {
+    let group: ProcessGroup
+    let shareBars: [ShareBar]
+    let sortedChildren: [ChildRowModel]
+    let canAct: Bool
+    var id: Int32 { group.id }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     static let shared = AppModel()
 
     @Published var snapshot = MachineSnapshot(processes: [], cpuPercent: 0, usedMemoryGB: 0,
                                               totalMemoryGB: 0, loadAverage: 0, coreCount: 1)
-    @Published var sortKey: SortKey = .cpu
+    /// Groups sorted by the current key, recomputed only when the snapshot or
+    /// sort key changes. Views read this cache instead of regrouping in body.
+    @Published private(set) var sortedGroups: [ProcessGroup] = []
+    @Published private(set) var groupRows: [GroupRowModel] = []
+    @Published private(set) var runtimeContainerGroup: ProcessGroup?
+    @Published var sortKey: SortKey = .cpu {
+        didSet {
+            if oldValue != sortKey { rebuildGroupsAndRows() }
+        }
+    }
     @Published var expanded: Set<Int32> = []
     @Published var showAllChildren: Set<Int32> = []
     @Published var containers: [ContainerSample] = []
@@ -64,26 +94,19 @@ final class AppModel: ObservableObject {
     private var requestedNotifications = false
     private var updater: UpdateScheduler?
     private var autoExpandedRuntimeGroupID: Int32?
+    private var isSampling = false
+    private var latestSnapshot: MachineSnapshot?
+    private var isPopoverVisible = false
+    private var rowsStale = false
 
     static let containerRuntimeKeywords = ["orbstack", "docker", "kiri", "com.docker", "virtualization"]
 
     init() {
         rules = store.load()
+        latestSnapshot = snapshot
     }
 
-    var groups: [ProcessGroup] {
-        Grouping.sorted(Grouping.groups(from: snapshot.processes), by: sortKey)
-    }
-
-    /// Highest-CPU process group whose root name matches a container runtime
-    /// (OrbStack, Docker, Kiri, ...); containers attach to this group's expanded children.
-    var runtimeContainerGroup: ProcessGroup? {
-        groups.filter { group in
-            let name = group.root.name.lowercased()
-            return Self.containerRuntimeKeywords.contains { name.contains($0) }
-        }
-        .max { $0.cpuPercent < $1.cpuPercent }
-    }
+    var groups: [ProcessGroup] { sortedGroups }
 
     var armedRuleCount: Int {
         rules.filter(\.enabled).count
@@ -138,13 +161,112 @@ final class AppModel: ObservableObject {
         timer = t
     }
 
+    /// Kicks off sampling on a background thread; the result is applied on the
+    /// main actor. Concurrent ticks are dropped so work never stacks up.
     func refresh() {
-        snapshot = sampler.sample()
-        autoExpandRuntimeGroupIfNeeded()
-        let decisions = engine.evaluate(rules: rules,
-                                        groups: Grouping.groups(from: snapshot.processes),
+        guard !isSampling else { return }
+        isSampling = true
+        let sampler = self.sampler
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let newSnapshot = sampler.sample()
+            await self?.apply(newSnapshot)
+        }
+    }
+
+    func setPopoverVisible(_ visible: Bool) {
+        isPopoverVisible = visible
+        guard visible else { return }
+        if rowsStale || latestSnapshot != snapshot {
+            if let latest = latestSnapshot, latest != snapshot { snapshot = latest }
+            rebuildGroupsAndRows()
+            rowsStale = false
+        }
+        refresh()
+    }
+
+    func loadDetails(for pid: Int32) async -> (path: String, commandLine: String)? {
+        let sampler = self.sampler
+        return await Task.detached(priority: .userInitiated) {
+            sampler.details(for: pid)
+        }.value
+    }
+
+    private func apply(_ newSnapshot: MachineSnapshot) {
+        isSampling = false
+        latestSnapshot = newSnapshot
+
+        let groups = Grouping.groups(from: newSnapshot.processes)
+        let sorted = Grouping.sorted(groups, by: sortKey)
+        let decisions = engine.evaluate(rules: rules, groups: groups,
                                         now: Date().timeIntervalSince1970)
         for d in decisions { perform(d) }
+
+        let shouldPublish = isPopoverVisible
+            ? snapshot != newSnapshot
+            : Self.menuBarChanged(from: snapshot, to: newSnapshot)
+        guard shouldPublish else { return }
+        snapshot = newSnapshot
+        if isPopoverVisible {
+            sortedGroups = sorted
+            rebuildCachedRows(from: sorted)
+            autoExpandRuntimeGroupIfNeeded()
+        } else {
+            rowsStale = true
+        }
+    }
+
+    private static func menuBarChanged(from old: MachineSnapshot, to new: MachineSnapshot) -> Bool {
+        if old.processes.isEmpty != new.processes.isEmpty { return true }
+        if Int(old.cpuPercent.rounded()) != Int(new.cpuPercent.rounded()) { return true }
+        if Int((old.usedMemoryGB * 10).rounded()) != Int((new.usedMemoryGB * 10).rounded()) { return true }
+        return false
+    }
+
+    private func rebuildGroupsAndRows() {
+        let sorted = Grouping.sorted(Grouping.groups(from: snapshot.processes), by: sortKey)
+        sortedGroups = sorted
+        rebuildCachedRows(from: sorted)
+        autoExpandRuntimeGroupIfNeeded()
+    }
+
+    private func rebuildCachedRows(from sorted: [ProcessGroup]) {
+        runtimeContainerGroup = sorted.filter { group in
+            let name = group.root.name.lowercased()
+            return Self.containerRuntimeKeywords.contains { name.contains($0) }
+        }
+        .max { $0.cpuPercent < $1.cpuPercent }
+
+        groupRows = sorted.map { group in
+            let members = [group.root] + group.children
+            let canAct = members.contains { !ProcessRules.isProtected($0) }
+            let sortedChildren = Grouping.sortedChildren(group.children, by: sortKey)
+            let children = sortedChildren.map { ChildRowModel(sample: $0, canAct: !ProcessRules.isProtected($0)) }
+            return GroupRowModel(group: group,
+                                 shareBars: Self.shareBars(for: group),
+                                 sortedChildren: children,
+                                 canAct: canAct)
+        }
+    }
+
+    private static func shareBars(for group: ProcessGroup) -> [ShareBar] {
+        let samples = ([group.root] + group.children)
+            .filter { $0.cpuPercent > 0 }
+            .sorted { $0.cpuPercent > $1.cpuPercent }
+        guard !samples.isEmpty else {
+            return [ShareBar(id: 0, width: 18, isHot: false, isRemainder: true)]
+        }
+        let top = Array(samples.prefix(4))
+        let maxCPU = top.first?.cpuPercent ?? 1
+        let isHot = group.cpuPercent >= 50
+        var result: [ShareBar] = top.enumerated().map { index, sample in
+            let ratio = maxCPU > 0 ? sample.cpuPercent / maxCPU : 0
+            let width = max(4, min(14, CGFloat(ratio) * 14))
+            return ShareBar(id: index, width: width, isHot: isHot && index == 0, isRemainder: false)
+        }
+        if samples.count > top.count {
+            result.append(ShareBar(id: 5, width: 22, isHot: false, isRemainder: true))
+        }
+        return result
     }
 
     private func autoExpandRuntimeGroupIfNeeded() {

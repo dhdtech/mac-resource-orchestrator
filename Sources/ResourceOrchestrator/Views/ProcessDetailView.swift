@@ -6,7 +6,12 @@ struct ProcessDetailView: View {
     @ObservedObject var model: AppModel
     let pid: Int32
 
+    @State private var fetchedPath: String?
+    @State private var fetchedCommandLine: String?
+
     private var sample: ProcessSample? { model.detailSample }
+    private var displayPath: String { fetchedPath ?? sample?.path ?? "" }
+    private var displayCommandLine: String { fetchedCommandLine ?? sample?.commandLine ?? "" }
 
     private var chainText: String {
         let chain = ProcessChain.chain(for: pid, in: model.snapshot.processes)
@@ -25,7 +30,7 @@ struct ProcessDetailView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         statsRow(sample)
                         detailSection("EXECUTABLE PATH") {
-                            let path = sample.path
+                            let path = displayPath
                             Text(path.isEmpty ? "Path unavailable" : path)
                                 .font(.system(size: 11.5, design: .monospaced))
                                 .foregroundColor(path.isEmpty ? Theme.muted : Theme.ink)
@@ -34,7 +39,7 @@ struct ProcessDetailView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         detailSection("COMMAND LINE") {
-                            commandLineBox(sample.commandLine)
+                            commandLineBox(displayCommandLine)
                         }
                         detailSection("PARENT CHAIN") {
                             Text(chainText)
@@ -63,6 +68,14 @@ struct ProcessDetailView: View {
         }
         .frame(width: 560, height: 470)
         .background(Theme.panel)
+        .task(id: pid) {
+            if displayPath.isEmpty || displayCommandLine.isEmpty {
+                if let details = await model.loadDetails(for: pid) {
+                    fetchedPath = details.path
+                    fetchedCommandLine = details.commandLine
+                }
+            }
+        }
     }
 
     private var header: some View {

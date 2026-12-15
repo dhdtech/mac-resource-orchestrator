@@ -3,22 +3,41 @@ import Foundation
 import OrchestratorCore
 
 enum RowFormat {
+    private static func fixed(_ value: Double, decimals: Int) -> String {
+        guard value.isFinite else { return "0" }
+        let scale = pow(10.0, Double(decimals))
+        let scaled = (value * scale).rounded()
+        guard scaled.magnitude < 1e15 else { return String(format: "%.\(decimals)f", value) }
+        let n = Int64(scaled)
+        let sign = n < 0 ? "-" : ""
+        let a = UInt64(n.magnitude)
+        if decimals == 0 { return "\(sign)\(a)" }
+        let unit = UInt64(scale)
+        let whole = a / unit
+        let frac = a % unit
+        var fracText = "\(frac)"
+        if fracText.count < decimals {
+            fracText = String(repeating: "0", count: decimals - fracText.count) + fracText
+        }
+        return "\(sign)\(whole).\(fracText)"
+    }
+
     static func oneDecimal(_ value: Double) -> String {
-        String(format: "%.1f", value)
+        fixed(value, decimals: 1)
     }
 
     static func zeroDecimal(_ value: Double) -> String {
-        String(format: "%.0f", value)
+        fixed(value, decimals: 0)
     }
 
     static func compact(_ value: Double) -> String {
-        if value == value.rounded() { return String(format: "%.0f", value) }
-        return String(format: "%.1f", value)
+        if value == value.rounded() { return fixed(value, decimals: 0) }
+        return fixed(value, decimals: 1)
     }
 
     static func gb(_ value: Double) -> String {
-        if value > 0 && value < 1 { return String(format: "%.2f", value) }
-        return String(format: "%.1f", value)
+        if value > 0 && value < 1 { return fixed(value, decimals: 2) }
+        return fixed(value, decimals: 1)
     }
 }
 
@@ -70,35 +89,7 @@ struct ProcessTile: View {
 }
 
 struct ShareStrip: View {
-    let group: ProcessGroup
-
-    private struct Bar: Identifiable {
-        let id: Int
-        let width: CGFloat
-        let isHot: Bool
-        let isRemainder: Bool
-    }
-
-    private var bars: [Bar] {
-        let samples = ([group.root] + group.children)
-            .filter { $0.cpuPercent > 0 }
-            .sorted { $0.cpuPercent > $1.cpuPercent }
-        guard !samples.isEmpty else {
-            return [Bar(id: 0, width: 18, isHot: false, isRemainder: true)]
-        }
-        let top = Array(samples.prefix(4))
-        let maxCPU = top.first?.cpuPercent ?? 1
-        let isHot = group.cpuPercent >= 50
-        var result: [Bar] = top.enumerated().map { index, sample in
-            let ratio = maxCPU > 0 ? sample.cpuPercent / maxCPU : 0
-            let width = max(4, min(14, CGFloat(ratio) * 14))
-            return Bar(id: index, width: width, isHot: isHot && index == 0, isRemainder: false)
-        }
-        if samples.count > top.count {
-            result.append(Bar(id: 5, width: 22, isHot: false, isRemainder: true))
-        }
-        return result
-    }
+    let bars: [ShareBar]
 
     var body: some View {
         HStack(spacing: 2) {
@@ -115,7 +106,7 @@ struct ShareStrip: View {
         .accessibilityLabel("CPU share by process")
     }
 
-    private func barColor(_ bar: Bar) -> Color {
+    private func barColor(_ bar: ShareBar) -> Color {
         if bar.isRemainder { return Theme.muted.opacity(0.35) }
         if bar.isHot { return Theme.cpuHot }
         return Theme.cpuStat
@@ -228,6 +219,7 @@ private struct ProtectedLock: View {
 
 struct GroupRowView: View {
     let group: ProcessGroup
+    let shareBars: [ShareBar]
     let isExpanded: Bool
     let canAct: Bool
     let onToggleExpand: () -> Void
@@ -269,7 +261,7 @@ struct GroupRowView: View {
                                 .animation(.easeInOut(duration: 0.14), value: isExpanded)
                                 .fixedSize()
                         }
-                        ShareStrip(group: group)
+                        ShareStrip(bars: shareBars)
                     }
                     Spacer(minLength: 0)
                 }
