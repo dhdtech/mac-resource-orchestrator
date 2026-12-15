@@ -13,8 +13,8 @@ app target: arm64, macOS 13+.
 ```bash
 swift build
 ./scripts/test.sh           # run tests; adds Swift Testing framework flags on CLT-only machines
-./scripts/package.sh        # build .app bundle + DMG, stamps Info.plist version from VERSION
-./scripts/release-local.sh  # local release build/signing wrapper
+./scripts/package.sh        # build .app bundle, stamps Info.plist version from VERSION
+cd brand/bouncer && ./build.sh  # regenerate brand assets from svg/ masters
 ```
 
 ## Testing note
