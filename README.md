@@ -33,15 +33,52 @@ kill, freeze or resume the aggressors in one click — or let ordered rules do i
 
 Requires macOS 13 (Ventura) or later, Apple silicon (arm64).
 
-## Build from source
+## Develop on this repo
+
+Requires macOS 13+ and the Swift 5.9+ toolchain. Xcode is optional — a CommandLineTools-only
+install works for building, packaging and tests.
 
 ```bash
+# 1. Build the library + app targets
 swift build
-swift test
-./scripts/package.sh
+
+# 2. Run the test suite (Swift Testing)
+./scripts/test.sh
+#    Always use this script. On a CommandLineTools-only machine plain `swift test`
+#    exits 0 without executing Swift Testing tests (false green). The script detects
+#    the active developer dir and passes the framework flags the tests need.
+#    XCTest needs full Xcode; keep new tests in Swift Testing (`import Testing`,
+#    `@Test`, `#expect`) so they run everywhere.
+
+# 3. Build the .app bundle (ad-hoc signed locally)
+./scripts/package.sh              # version from ./VERSION
+./scripts/package.sh 1.2.0 build  # explicit version + output dir
+
+# 4. Rebuild brand assets (only when editing brand/bouncer/svg/*)
+cd brand/bouncer && ./build.sh    # then delete .build/ if generated
 ```
 
-Requires Swift 5.9+ and macOS 13+.
+### Project layout
+
+| Path | What lives there |
+|---|---|
+| `Sources/OrchestratorCore/` | Pure, unit-tested logic: `Models`, `ProcessSampler` (libproc/Mach), `Grouping`, `ProcessController` (kill/freeze/resume), `RulesEngine`, `RulesStore`, `AppSettings`, `LaunchAtLogin`, `Semver`, `UpdateFeed`, `UpdateInstaller`, `UpdateScheduler` |
+| `Sources/ResourceOrchestrator/` | AppKit/SwiftUI shell: `ResourceOrchestratorApp` (MenuBarExtra + windows), `AppModel`, `Theme` (LENS tokens), `Views/` (popover, rows, gauges, settings panes, rule cards, about) |
+| `Tests/OrchestratorCoreTests/` | Swift Testing tests for core logic |
+| `scripts/` | `package.sh` (build `.app`), `test.sh` (reliable test runner), `Info.plist`, `release-notes.md` |
+| `brand/bouncer/` | The Bouncer brand kit (SVG masters + generated icons/ads) |
+| `mockups/` | The approved HTML mockups (LENS popover + settings) |
+| `docs/` | `design-system.md` (LENS tokens + brand), `superpowers/specs/` and `plans/` |
+| `.github/workflows/release.yml` | CI: version stamp → sign → notarize → release |
+
+### Release flow (do not push casually)
+
+Pushing to `main` publishes a **public GitHub Release**: CI derives the next version as
+`max(newest vX.Y.Z tag + 1 patch, VERSION file)`, builds the arm64 app, signs with Developer ID,
+notarizes + staples the DMG, writes `latest.json`, and creates the GitHub Release with the DMG
+and `latest.json` attached. Raise `VERSION` in a commit only when you want a minor/major bump.
+Required repo secrets: `APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_TEAM_ID`,
+`APPLE_ID`, `APPLE_APP_PASSWORD`. See `CLAUDE.md` for the full working agreement.
 
 ## Auto-update
 
