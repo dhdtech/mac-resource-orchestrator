@@ -45,14 +45,14 @@ public enum Grouping {
         }
         return buckets.values.map { members in
             let memberPids = Set(members.map(\.pid))
-            // Pick the member that is an ancestor of the most other members.
+            // Pick the topmost member: fewest same-name ancestors inside the group.
             var bestRoot = members[0]
-            var bestDescendants = -1
+            var bestAncestors = Int.max
             for m in members {
                 let count = ancestors(of: m).filter { memberPids.contains($0) }.count
-                if count > bestDescendants ||
-                    (count == bestDescendants && (m.cpuPercent > bestRoot.cpuPercent)) {
-                    bestDescendants = count
+                if count < bestAncestors ||
+                    (count == bestAncestors && (m.cpuPercent > bestRoot.cpuPercent)) {
+                    bestAncestors = count
                     bestRoot = m
                 }
             }
