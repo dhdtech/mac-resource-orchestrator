@@ -16,6 +16,10 @@ import Darwin
     #expect(row != nil)
     #expect(row?.path == details?.path)
     #expect(row?.commandLine == details?.commandLine)
+    #expect(row?.startedAt != nil)
+    let uptime = row?.uptime() ?? 0
+    #expect(uptime >= 0)
+    #expect(uptime < 86_400)
 }
 
 @Test func samplerRejectsInvalidPIDForDetails() {

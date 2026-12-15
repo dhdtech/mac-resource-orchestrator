@@ -8,10 +8,27 @@ struct ProcessDetailView: View {
 
     @State private var fetchedPath: String?
     @State private var fetchedCommandLine: String?
+    @State private var localToast: String?
+    @State private var localToastTask: Task<Void, Never>?
 
     private var sample: ProcessSample? { model.detailSample }
     private var displayPath: String { fetchedPath ?? sample?.path ?? "" }
     private var displayCommandLine: String { fetchedCommandLine ?? sample?.commandLine ?? "" }
+
+    private var runningForText: String? {
+        guard let sample, let startedAt = sample.startedAt else { return nil }
+        let interval = max(0, Date().timeIntervalSince(startedAt))
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return "Running for: \(DurationFormat.short(interval)) (started \(formatter.string(from: startedAt)))"
+    }
+
+    private var runningForColor: Color {
+        guard let sample, let interval = sample.uptime(at: Date()),
+              UptimeStyle.isLongRunning(interval) else { return Theme.ink2 }
+        return UptimeStyle.color(interval)
+    }
 
     private var chainText: String {
         let chain = ProcessChain.chain(for: pid, in: model.snapshot.processes)
@@ -29,6 +46,16 @@ struct ProcessDetailView: View {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 14) {
                         statsRow(sample)
+                        if let runningForText {
+                            Text(runningForText)
+                                .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                                .monospacedDigit()
+                                .foregroundColor(runningForColor)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        copyActions
                         detailSection("EXECUTABLE PATH") {
                             let path = displayPath
                             Text(path.isEmpty ? "Path unavailable" : path)
@@ -68,6 +95,24 @@ struct ProcessDetailView: View {
         }
         .frame(width: 560, height: 470)
         .background(Theme.panel)
+        .overlay(alignment: .bottom) {
+            if let localToast {
+                Text(localToast)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.black.opacity(0.88))
+                    )
+                    .shadow(color: Color.black.opacity(0.35), radius: 10, x: 0, y: 4)
+                    .padding(.bottom, 16)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: localToast)
         .task(id: pid) {
             if displayPath.isEmpty || displayCommandLine.isEmpty {
                 if let details = await model.loadDetails(for: pid) {
@@ -75,6 +120,90 @@ struct ProcessDetailView: View {
                     fetchedCommandLine = details.commandLine
                 }
             }
+        }
+    }
+
+    private var copyActions: some View {
+        HStack(spacing: 8) {
+            detailCopyButton(title: "Copy command",
+                             systemName: "doc.on.doc",
+                             accessibilityLabel: "Copy command",
+                             help: "Copy the full command line to the clipboard",
+                             primary: true,
+                             action: copyCommand)
+            detailCopyButton(title: "Copy path",
+                             systemName: "doc.on.doc",
+                             accessibilityLabel: "Copy executable path",
+                             help: "Copy the executable path to the clipboard",
+                             primary: false,
+                             action: copyPath)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func detailCopyButton(title: String, systemName: String,
+                                  accessibilityLabel: String, help: String,
+                                  primary: Bool,
+                                  action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: systemName)
+                    .font(.system(size: 11, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 11.5, weight: .semibold))
+            }
+            .foregroundColor(primary ? Theme.blueInk : Theme.ink2)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(primary ? Theme.blue.opacity(0.12) : Theme.tint)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(primary ? Theme.blue.opacity(0.3) : Theme.line, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private func copyCommand() {
+        Task {
+            var command = displayCommandLine
+            if command.isEmpty, let details = await model.loadDetails(for: pid) {
+                fetchedPath = details.path
+                fetchedCommandLine = details.commandLine
+                command = details.commandLine
+            }
+            guard !command.isEmpty else { return }
+            model.copyToClipboard(command, toast: "Copied command")
+            showLocalToast("Copied command")
+        }
+    }
+
+    private func copyPath() {
+        Task {
+            var path = displayPath
+            if path.isEmpty, let details = await model.loadDetails(for: pid) {
+                fetchedPath = details.path
+                fetchedCommandLine = details.commandLine
+                path = details.path
+            }
+            guard !path.isEmpty else { return }
+            model.copyToClipboard(path, toast: "Copied executable path")
+            showLocalToast("Copied executable path")
+        }
+    }
+
+    private func showLocalToast(_ message: String) {
+        localToast = message
+        localToastTask?.cancel()
+        localToastTask = Task {
+            try? await Task.sleep(nanoseconds: 1_900_000_000)
+            if !Task.isCancelled { localToast = nil }
         }
     }
 

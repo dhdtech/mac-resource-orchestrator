@@ -470,6 +470,14 @@ final class AppModel: ObservableObject {
         show("SIGCONT · × \(pids.count)")
     }
 
+    func copyToClipboard(_ text: String, toast message: String = "Copied command") {
+        guard !text.isEmpty else { return }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        show(message)
+    }
+
     func show(_ message: String) {
         toast = message
         toastTask?.cancel()

@@ -12,6 +12,11 @@ enum ContainerFormat {
         }
         return String(format: "%.0f KB", Double(bytes) / 1_024)
     }
+
+    static func uptime(_ container: ContainerSample, now: Date = Date()) -> String? {
+        guard let interval = container.uptime(at: now) else { return nil }
+        return "up \(DurationFormat.short(interval))"
+    }
 }
 
 struct ContainerTile: View {
@@ -119,7 +124,11 @@ struct ContainerRowView: View {
     private var isExpandable: Bool { !container.processes.isEmpty }
     private var isExpanded: Bool { isExpandable && model.expandedContainers.contains(container.id) }
     private var subtitle: String {
-        container.command.isEmpty ? container.image : container.command
+        var parts: [String] = []
+        if let uptime = ContainerFormat.uptime(container) { parts.append(uptime) }
+        let base = container.command.isEmpty ? container.image : container.command
+        if !base.isEmpty { parts.append(base) }
+        return parts.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -151,7 +160,9 @@ struct ContainerRowView: View {
             row
             if isExpanded {
                 ForEach(container.processes) { process in
-                    ContainerProcessRow(process: process)
+                    ContainerProcessRow(process: process) { text, message in
+                        model.copyToClipboard(text, toast: message)
+                    }
                 }
             }
         }
@@ -168,6 +179,10 @@ struct ContainerRowView: View {
                             .foregroundColor(Theme.ink)
                             .lineLimit(1)
                             .truncationMode(.tail)
+                        if let interval = container.uptime(at: Date()),
+                           UptimeStyle.isLongRunning(interval) {
+                            UptimeBadge(interval: interval)
+                        }
                         if container.isPaused {
                             Text("PAUSED")
                                 .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
@@ -236,6 +251,14 @@ struct ContainerRowView: View {
                      fontSize: 12)
 
             HStack(spacing: 4) {
+                RowIconButton(systemName: "doc.on.doc",
+                              baseColor: Theme.muted,
+                              hoverColor: Theme.blue,
+                              hoverBackground: Theme.blue.opacity(0.1),
+                              accessibilityLabel: "Copy container \(container.name) command",
+                              action: {
+                                  model.copyToClipboard(container.command, toast: "Copied command")
+                              })
                 RowIconButton(systemName: container.isPaused ? "play.fill" : "pause.fill",
                               baseColor: container.isPaused ? Theme.blue : Theme.muted,
                               hoverColor: Theme.blue,
@@ -255,6 +278,16 @@ struct ContainerRowView: View {
         .padding(.trailing, 10)
         .background(hovering ? Theme.tint : Color.clear)
         .onHover { hovering = $0 }
+        .contextMenu {
+            Button("Copy Command") {
+                model.copyToClipboard(container.command, toast: "Copied command")
+            }
+            .disabled(container.command.isEmpty)
+            Button("Copy Container ID") {
+                model.copyToClipboard(container.id, toast: "Copied container ID")
+            }
+            .disabled(container.id.isEmpty)
+        }
     }
 
     private func toggleExpanded() {
@@ -295,6 +328,7 @@ struct ContainerStopButton: View {
 
 struct ContainerProcessRow: View {
     let process: ContainerProcess
+    let onCopy: (String, String) -> Void
 
     @State private var hovering = false
 
@@ -321,6 +355,13 @@ struct ContainerProcessRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .help(process.command)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            RowIconButton(systemName: "doc.on.doc",
+                          baseColor: Theme.muted,
+                          hoverColor: Theme.blue,
+                          hoverBackground: Theme.blue.opacity(0.1),
+                          accessibilityLabel: "Copy command for pid \(process.pid)",
+                          action: { onCopy(process.command, "Copied command") })
+                .disabled(process.command.isEmpty)
         }
         .padding(.vertical, 6)
         .padding(.leading, RowMetrics.childIndent)
@@ -332,7 +373,16 @@ struct ContainerProcessRow: View {
                 .frame(height: 1)
         }
         .onHover { hovering = $0 }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("pid \(process.pid), \(ContainerFormat.rss(process.rssBytes)), \(process.command)")
+        .contextMenu {
+            Button("Copy Command") {
+                onCopy(process.command, "Copied command")
+            }
+            .disabled(process.command.isEmpty)
+            Button("Copy PID") {
+                onCopy(String(process.pid), "Copied PID")
+            }
+        }
     }
 }

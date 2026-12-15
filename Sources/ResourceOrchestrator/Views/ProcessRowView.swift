@@ -49,6 +49,60 @@ enum RowMetrics {
     static let childIndent: CGFloat = 50
 }
 
+enum UptimeStyle {
+    static let longRunningThreshold: TimeInterval = 24 * 3600
+    static let veryLongRunningThreshold: TimeInterval = 7 * 24 * 3600
+
+    static func isLongRunning(_ interval: TimeInterval?) -> Bool {
+        guard let interval else { return false }
+        return interval >= longRunningThreshold
+    }
+
+    static func color(_ interval: TimeInterval) -> Color {
+        interval >= veryLongRunningThreshold ? Theme.cpuHot : Theme.cpuStat
+    }
+}
+
+func processSubtitleText(_ sample: ProcessSample, now: Date = Date()) -> String {
+    var parts = ["pid \(sample.pid)"]
+    if let uptime = sample.uptime(at: now) {
+        parts.append(DurationFormat.short(uptime))
+    }
+    if !sample.commandLine.isEmpty {
+        parts.append(sample.commandLine)
+    }
+    return parts.joined(separator: " · ")
+}
+
+struct UptimeBadge: View {
+    let interval: TimeInterval
+
+    var body: some View {
+        let text = DurationFormat.short(interval)
+        let tint = UptimeStyle.color(interval)
+        Text(text)
+            .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+            .kerning(0.3)
+            .foregroundColor(tint)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(tint.opacity(0.14))
+            )
+            .fixedSize()
+            .help("Running for \(text)")
+            .accessibilityLabel("Running for \(text)")
+    }
+}
+
+@ViewBuilder
+func longRunningBadge(for sample: ProcessSample, now: Date = Date()) -> some View {
+    if let interval = sample.uptime(at: now), UptimeStyle.isLongRunning(interval) {
+        UptimeBadge(interval: interval)
+    }
+}
+
 func cpuStatColor(_ value: Double) -> Color {
     if value >= 50 { return Theme.cpuHot }
     if value >= 20 { return Theme.cpuStat }
@@ -226,6 +280,7 @@ struct GroupRowView: View {
     let onToggleFreeze: () -> Void
     let onKillAll: () -> Void
     let onShowDetails: () -> Void
+    let onCopy: (String, String) -> Void
 
     @State private var hovering = false
 
@@ -244,6 +299,7 @@ struct GroupRowView: View {
                                 .foregroundColor(Theme.ink)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
+                            longRunningBadge(for: group.root)
                             Text("\(count)")
                                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                 .foregroundColor(Theme.ink2)
@@ -316,6 +372,15 @@ struct GroupRowView: View {
         .padding(.trailing, 10)
         .background(hovering ? Theme.tint : Color.clear)
         .onHover { hovering = $0 }
+        .contextMenu {
+            Button("Copy Command") {
+                onCopy(group.root.commandLine, "Copied command")
+            }
+            .disabled(group.root.commandLine.isEmpty)
+            Button("Copy PID") {
+                onCopy(String(group.root.pid), "Copied PID")
+            }
+        }
     }
 }
 
@@ -325,13 +390,12 @@ struct ChildRowView: View {
     let onToggleFreeze: () -> Void
     let onKill: () -> Void
     let onShowDetails: () -> Void
+    let onCopy: (String, String) -> Void
 
     @State private var hovering = false
 
     private var subtitleText: String {
-        sample.commandLine.isEmpty
-            ? "pid \(sample.pid)"
-            : "pid \(sample.pid) · \(sample.commandLine)"
+        processSubtitleText(sample)
     }
 
     var body: some View {
@@ -343,6 +407,7 @@ struct ChildRowView: View {
                         .foregroundColor(Theme.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                    longRunningBadge(for: sample)
                     if sample.isFrozen {
                         Text("FROZEN")
                             .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
@@ -421,6 +486,15 @@ struct ChildRowView: View {
                 .offset(x: 20)
         }
         .onHover { hovering = $0 }
+        .contextMenu {
+            Button("Copy Command") {
+                onCopy(sample.commandLine, "Copied command")
+            }
+            .disabled(sample.commandLine.isEmpty)
+            Button("Copy PID") {
+                onCopy(String(sample.pid), "Copied PID")
+            }
+        }
     }
 }
 
@@ -430,13 +504,12 @@ struct ProcessRowView: View {
     let onToggleFreeze: () -> Void
     let onKill: () -> Void
     let onShowDetails: () -> Void
+    let onCopy: (String, String) -> Void
 
     @State private var hovering = false
 
     private var subtitleText: String {
-        sample.commandLine.isEmpty
-            ? "pid \(sample.pid)"
-            : "pid \(sample.pid) · \(sample.commandLine)"
+        processSubtitleText(sample)
     }
 
     var body: some View {
@@ -444,11 +517,14 @@ struct ProcessRowView: View {
             HStack(spacing: 9) {
                 ProcessTile(name: sample.name)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(sample.name)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Theme.ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                    HStack(spacing: 5) {
+                        Text(sample.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        longRunningBadge(for: sample)
+                    }
                     HStack(spacing: 6) {
                         Text(subtitleText)
                             .font(.system(size: 10, weight: .regular, design: .monospaced))
@@ -518,6 +594,15 @@ struct ProcessRowView: View {
         .padding(.trailing, 10)
         .background(hovering ? Theme.tint : Color.clear)
         .onHover { hovering = $0 }
+        .contextMenu {
+            Button("Copy Command") {
+                onCopy(sample.commandLine, "Copied command")
+            }
+            .disabled(sample.commandLine.isEmpty)
+            Button("Copy PID") {
+                onCopy(String(sample.pid), "Copied PID")
+            }
+        }
     }
 }
 

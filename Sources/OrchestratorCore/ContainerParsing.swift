@@ -23,13 +23,16 @@ public struct ContainerInfo: Equatable {
     public let image: String
     public let command: String
     public let isPaused: Bool
+    public let startedAt: Date?
 
-    public init(id: String, name: String, image: String, command: String, isPaused: Bool = false) {
+    public init(id: String, name: String, image: String, command: String,
+                isPaused: Bool = false, startedAt: Date? = nil) {
         self.id = id
         self.name = name
         self.image = image
         self.command = command
         self.isPaused = isPaused
+        self.startedAt = startedAt
     }
 }
 
@@ -129,6 +132,53 @@ public enum ContainerParsing {
 
     // MARK: - docker ps
 
+    /// Parses `docker ps` `CreatedAt`: absolute ("2026-12-13 18:22:41 +0000 UTC")
+    /// or relative ("4 days ago"). Returns nil when unrecognized.
+    public static func parseCreatedAt(_ text: String, now: Date = Date()) -> Date? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        if let range = trimmed.range(of: #"[+-]\d{4}"#, options: .regularExpression) {
+            let candidate = String(trimmed[..<range.upperBound])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if let date = formatter.date(from: candidate) { return date }
+        }
+        if let date = formatter.date(from: trimmed) { return date }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime]
+        if let date = iso.date(from: trimmed) { return date }
+
+        let lowered = trimmed.lowercased()
+        if lowered == "now" || lowered == "just now" || lowered.hasPrefix("less than a second") {
+            return now
+        }
+        var words = lowered.split(whereSeparator: \.isWhitespace).map(String.init)
+        if let first = words.first, ["about", "almost", "~"].contains(first) {
+            words.removeFirst()
+        }
+        guard words.count == 3, words[2] == "ago", let value = Int(words[0]), value >= 0 else {
+            return nil
+        }
+        let unit = words[1]
+        let seconds: Double
+        switch unit {
+        case "second", "seconds", "sec", "secs": seconds = 1
+        case "minute", "minutes", "min", "mins": seconds = 60
+        case "hour", "hours", "hr", "hrs": seconds = 3_600
+        case "day", "days": seconds = 86_400
+        case "week", "weeks": seconds = 604_800
+        case "month", "months": seconds = 2_592_000
+        case "year", "years": seconds = 31_536_000
+        default: return nil
+        }
+        return now.addingTimeInterval(-Double(value) * seconds)
+    }
+
     public static func parsePS(_ output: String) -> [ContainerInfo] {
         var result: [ContainerInfo] = []
         for rawLine in output.split(whereSeparator: \.isNewline) {
@@ -146,8 +196,10 @@ public enum ContainerParsing {
                 command = String(command.dropFirst().dropLast())
             }
             let state = string(obj["State"]).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let startedAt = parseCreatedAt(string(obj["CreatedAt"]))
             result.append(ContainerInfo(id: id, name: name, image: image,
-                                        command: command, isPaused: state == "paused"))
+                                        command: command, isPaused: state == "paused",
+                                        startedAt: startedAt))
         }
         return result
     }
@@ -210,7 +262,8 @@ public enum ContainerParsing {
                                    memBytes: stat.memBytes,
                                    memLimitBytes: stat.memLimitBytes,
                                    processes: [],
-                                   isPaused: info?.isPaused ?? false)
+                                   isPaused: info?.isPaused ?? false,
+                                   startedAt: info?.startedAt)
         }
         return merged.sorted { $0.cpuPercent > $1.cpuPercent }
     }

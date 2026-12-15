@@ -136,7 +136,8 @@ public final class ContainerSampler: @unchecked Sendable {
                                           memBytes: base.memBytes,
                                           memLimitBytes: base.memLimitBytes,
                                           processes: processes,
-                                          isPaused: base.isPaused))
+                                          isPaused: base.isPaused,
+                                          startedAt: base.startedAt))
         }
         return result
     }

@@ -15,6 +15,7 @@ public final class ProcessSampler {
         let rssBytes: UInt64
         let uid: uid_t
         let isFrozen: Bool
+        let startedAt: Date?
         var priority: Double {
             cpuPercent * ProcessSampler.cpuToBytesWeight + Double(rssBytes)
         }
@@ -83,10 +84,16 @@ public final class ProcessSampler {
                 return s.isEmpty ? commName(bsd) : s
             }
             let frozen = bsd.pbi_status == UInt32(SSTOP)
+            let tvsec = bsd.pbi_start_tvsec
+            let tvusec = bsd.pbi_start_tvusec
+            let startedAt: Date? = tvsec > 0
+                ? Date(timeIntervalSince1970: Double(tvsec) + Double(tvusec) / 1_000_000)
+                : nil
             cheap.append(CheapSample(pid: pid, ppid: Int32(bsd.pbi_ppid), name: name,
                                      cpuPercent: cpuPct,
                                      rssBytes: ru == 0 ? usage.ri_resident_size : 0,
-                                     uid: bsd.pbi_uid, isFrozen: frozen))
+                                     uid: bsd.pbi_uid, isFrozen: frozen,
+                                     startedAt: startedAt))
         }
 
         let livePIDs = Set(cheap.map(\.pid))
@@ -131,7 +138,8 @@ public final class ProcessSampler {
                                      cpuPercent: c.cpuPercent, rssBytes: c.rssBytes,
                                      uid: c.uid, isFrozen: c.isFrozen,
                                      path: detail?.path ?? "",
-                                     commandLine: detail?.commandLine ?? ""))
+                                     commandLine: detail?.commandLine ?? "",
+                                     startedAt: c.startedAt))
         }
 
         let used = usedMemoryGB()

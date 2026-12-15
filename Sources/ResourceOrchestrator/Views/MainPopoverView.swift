@@ -406,6 +406,9 @@ struct GroupCardView: View {
                              onShowDetails: {
                                  model.showDetails(pid: group.root.pid,
                                                    context: "Root process of group \(group.name)")
+                             },
+                             onCopy: { text, message in
+                                 model.copyToClipboard(text, toast: message)
                              })
                 if isExpanded {
                     LazyVStack(spacing: 0) {
@@ -417,6 +420,9 @@ struct GroupCardView: View {
                                          onShowDetails: {
                                              model.showDetails(pid: child.sample.pid,
                                                                context: "Member of group \(group.name)")
+                                         },
+                                         onCopy: { text, message in
+                                             model.copyToClipboard(text, toast: message)
                                          })
                         }
                     }
@@ -437,6 +443,9 @@ struct GroupCardView: View {
                                onShowDetails: {
                                    model.showDetails(pid: group.root.pid,
                                                      context: "Process · group \(group.name)")
+                               },
+                               onCopy: { text, message in
+                                   model.copyToClipboard(text, toast: message)
                                })
             }
         }

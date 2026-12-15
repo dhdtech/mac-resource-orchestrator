@@ -125,6 +125,50 @@ private let gib: UInt64 = 1_073_741_824
     #expect(infos[1].isPaused == true)
 }
 
+@Test func parsePSCreatedAtAbsoluteAndRelative() {
+    let output = """
+    {"ID":"a","Names":"abs","Image":"img","Command":"run","State":"running","CreatedAt":"2026-12-13 18:22:41 +0000 UTC"}
+    {"ID":"b","Names":"rel","Image":"img","Command":"run","State":"running","CreatedAt":"4 days ago"}
+    {"ID":"c","Names":"bad","Image":"img","Command":"run","State":"running","CreatedAt":"not a date"}
+    """
+    let infos = ContainerParsing.parsePS(output)
+    #expect(infos.count == 3)
+    let expected = Date(timeIntervalSince1970: 1_797_186_161) // 2026-12-13 18:22:41 UTC
+    #expect(infos[0].startedAt == expected)
+    #expect(infos[1].startedAt != nil)
+    #expect(infos[2].startedAt == nil)
+}
+
+@Test func parseCreatedAtHonorsNowForRelativeFormats() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    #expect(ContainerParsing.parseCreatedAt("4 days ago", now: now)
+        == now.addingTimeInterval(-4 * 86_400))
+    #expect(ContainerParsing.parseCreatedAt("2 hours ago", now: now)
+        == now.addingTimeInterval(-2 * 3_600))
+    #expect(ContainerParsing.parseCreatedAt("1 minute ago", now: now)
+        == now.addingTimeInterval(-60))
+    #expect(ContainerParsing.parseCreatedAt("30 seconds ago", now: now)
+        == now.addingTimeInterval(-30))
+    #expect(ContainerParsing.parseCreatedAt("2026-12-13 18:22:41 +0000 UTC", now: now)
+        == Date(timeIntervalSince1970: 1_797_186_161))
+    #expect(ContainerParsing.parseCreatedAt("", now: now) == nil)
+    #expect(ContainerParsing.parseCreatedAt("garbage", now: now) == nil)
+}
+
+@Test func containerSampleUptimeFromStartedAt() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    let started = now.addingTimeInterval(-(2 * 86_400 + 4 * 3_600))
+    let sample = ContainerSample(id: "c1", name: "demo", image: "img", command: "run",
+                                 cpuPercent: 2.5, memBytes: gib, memLimitBytes: 2 * gib,
+                                 startedAt: started)
+    #expect(sample.startedAt == started)
+    #expect(sample.uptime(at: now)! == 2 * 86_400 + 4 * 3_600)
+    let noStart = ContainerSample(id: "c2", name: "demo", image: "img", command: "run",
+                                  cpuPercent: 0, memBytes: 0, memLimitBytes: 0)
+    #expect(noStart.startedAt == nil)
+    #expect(noStart.uptime(at: now) == nil)
+}
+
 @Test func parsePSSkipsMalformedAndEmpty() {
     #expect(ContainerParsing.parsePS("").isEmpty)
     #expect(ContainerParsing.parsePS("nope").isEmpty)
