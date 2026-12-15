@@ -90,7 +90,7 @@ jobs:
           mkdir -p dist
           DMG="dist/ResourceOrchestrator-$VERSION-arm64.dmg"
           STAGING=$(mktemp -d)
-          cp -R "build/Mac Mac Resource Orchestrator.app" "$STAGING/"
+          cp -R "build/Mac Resource Orchestrator.app" "$STAGING/"
           ln -s /Applications "$STAGING/Applications"
           hdiutil create \
             -volname "Mac Resource Orchestrator" \

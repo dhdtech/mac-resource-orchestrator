@@ -112,6 +112,7 @@ struct ContainerSectionView: View {
 struct ContainerRowView: View {
     @ObservedObject var model: AppModel
     let container: ContainerSample
+    var embedded: Bool = false
 
     @State private var hovering = false
 
@@ -121,7 +122,31 @@ struct ContainerRowView: View {
         container.command.isEmpty ? container.image : container.command
     }
 
+    @ViewBuilder
     var body: some View {
+        if embedded {
+            content
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(Theme.line)
+                        .frame(height: 1)
+                }
+        } else {
+            content
+                .background(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(Theme.card)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .stroke(Theme.line.opacity(0.5), lineWidth: 0.5)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .shadow(color: Color.black.opacity(0.07), radius: 1.5, x: 0, y: 1)
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             row
             if isExpanded {
@@ -130,16 +155,6 @@ struct ContainerRowView: View {
                 }
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Theme.card)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .stroke(Theme.line.opacity(0.5), lineWidth: 0.5)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .shadow(color: Color.black.opacity(0.07), radius: 1.5, x: 0, y: 1)
     }
 
     private var row: some View {
@@ -236,7 +251,7 @@ struct ContainerRowView: View {
             .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
         }
         .padding(.vertical, 9)
-        .padding(.leading, 11)
+        .padding(.leading, embedded ? RowMetrics.childIndent : 11)
         .padding(.trailing, 10)
         .background(hovering ? Theme.tint : Color.clear)
         .onHover { hovering = $0 }

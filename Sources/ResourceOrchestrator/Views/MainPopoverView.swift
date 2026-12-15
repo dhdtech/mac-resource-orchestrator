@@ -269,9 +269,13 @@ struct MainPopoverView: View {
 
     // MARK: - Containers
 
+    private var showsStandaloneContainers: Bool {
+        !model.containers.isEmpty && model.runtimeContainerGroup == nil
+    }
+
     @ViewBuilder
     private var containersSection: some View {
-        if !model.containers.isEmpty {
+        if showsStandaloneContainers {
             ContainerSectionView(model: model, isOpen: $containersSectionOpen)
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
@@ -279,7 +283,7 @@ struct MainPopoverView: View {
     }
 
     private var processListHeight: CGFloat {
-        guard !model.containers.isEmpty else { return 352 }
+        guard showsStandaloneContainers else { return 352 }
         return max(120, 352 - (containersSectionOpen ? 186 : 38))
     }
 
@@ -296,7 +300,9 @@ struct MainPopoverView: View {
                         .padding(.vertical, 24)
                 } else {
                     ForEach(model.groups) { group in
-                        GroupCardView(model: model, group: group)
+                        GroupCardView(model: model,
+                                      group: group,
+                                      attachedContainers: attachedContainers(for: group))
                     }
                 }
             }
@@ -305,6 +311,11 @@ struct MainPopoverView: View {
         }
         .frame(height: processListHeight)
         .clipped()
+    }
+
+    private func attachedContainers(for group: ProcessGroup) -> [ContainerSample] {
+        guard let runtime = model.runtimeContainerGroup, runtime.id == group.id else { return [] }
+        return model.containers
     }
 
     // MARK: - Footer
@@ -369,8 +380,9 @@ struct MainPopoverView: View {
 struct GroupCardView: View {
     @ObservedObject var model: AppModel
     let group: ProcessGroup
+    var attachedContainers: [ContainerSample] = []
 
-    private var isExpandable: Bool { !group.children.isEmpty }
+    private var isExpandable: Bool { !group.children.isEmpty || !attachedContainers.isEmpty }
     private var isExpanded: Bool { isExpandable && model.expanded.contains(group.id) }
     private var canAct: Bool {
         !ProcessControl.allowed(group.allPIDs, samples: model.snapshot.processes).isEmpty
@@ -414,6 +426,9 @@ struct GroupCardView: View {
                         ShowMoreButton(title: "Show \(hiddenCount) more") {
                             model.showAllChildren.insert(group.id)
                         }
+                    }
+                    ForEach(attachedContainers) { container in
+                        ContainerRowView(model: model, container: container, embedded: true)
                     }
                 }
             } else {

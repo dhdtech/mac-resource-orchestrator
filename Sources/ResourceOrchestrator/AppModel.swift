@@ -63,6 +63,9 @@ final class AppModel: ObservableObject {
     private var toastTask: Task<Void, Never>?
     private var requestedNotifications = false
     private var updater: UpdateScheduler?
+    private var autoExpandedRuntimeGroupID: Int32?
+
+    static let containerRuntimeKeywords = ["orbstack", "docker", "kiri", "com.docker", "virtualization"]
 
     init() {
         rules = store.load()
@@ -70,6 +73,16 @@ final class AppModel: ObservableObject {
 
     var groups: [ProcessGroup] {
         Grouping.sorted(Grouping.groups(from: snapshot.processes), by: sortKey)
+    }
+
+    /// Highest-CPU process group whose root name matches a container runtime
+    /// (OrbStack, Docker, Kiri, ...); containers attach to this group's expanded children.
+    var runtimeContainerGroup: ProcessGroup? {
+        groups.filter { group in
+            let name = group.root.name.lowercased()
+            return Self.containerRuntimeKeywords.contains { name.contains($0) }
+        }
+        .max { $0.cpuPercent < $1.cpuPercent }
     }
 
     var armedRuleCount: Int {
@@ -127,10 +140,18 @@ final class AppModel: ObservableObject {
 
     func refresh() {
         snapshot = sampler.sample()
+        autoExpandRuntimeGroupIfNeeded()
         let decisions = engine.evaluate(rules: rules,
                                         groups: Grouping.groups(from: snapshot.processes),
                                         now: Date().timeIntervalSince1970)
         for d in decisions { perform(d) }
+    }
+
+    private func autoExpandRuntimeGroupIfNeeded() {
+        guard !containers.isEmpty, let target = runtimeContainerGroup else { return }
+        guard autoExpandedRuntimeGroupID != target.id else { return }
+        autoExpandedRuntimeGroupID = target.id
+        expanded.insert(target.id)
     }
 
     // MARK: - Containers
@@ -143,7 +164,9 @@ final class AppModel: ObservableObject {
                 let result = await sampler.sampleResult()
                 if let result {
                     await MainActor.run { [weak self] in
-                        self?.containers = result
+                        guard let self else { return }
+                        self.containers = result
+                        self.autoExpandRuntimeGroupIfNeeded()
                     }
                 }
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
@@ -153,7 +176,10 @@ final class AppModel: ObservableObject {
 
     func refreshContainers() async {
         let result = await containerSampler.sampleResult()
-        if let result { containers = result }
+        if let result {
+            containers = result
+            autoExpandRuntimeGroupIfNeeded()
+        }
     }
 
     func toggleContainerPause(_ container: ContainerSample) {

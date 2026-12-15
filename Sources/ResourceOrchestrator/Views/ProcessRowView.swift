@@ -336,27 +336,36 @@ struct ChildRowView: View {
 
     @State private var hovering = false
 
+    private var subtitleText: String {
+        sample.commandLine.isEmpty
+            ? "pid \(sample.pid)"
+            : "pid \(sample.pid) · \(sample.commandLine)"
+    }
+
     var body: some View {
         HStack(spacing: RowMetrics.gap) {
-            HStack(spacing: 6) {
-                Text(sample.name)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Theme.ink)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Text("pid \(sample.pid)")
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(sample.name)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(Theme.ink)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    if sample.isFrozen {
+                        Text("FROZEN")
+                            .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                            .kerning(0.4)
+                            .foregroundColor(Theme.blueInk)
+                            .fixedSize()
+                    }
+                    Spacer(minLength: 0)
+                }
+                Text(subtitleText)
                     .font(.system(size: 10, weight: .regular, design: .monospaced))
                     .foregroundColor(Theme.muted)
                     .lineLimit(1)
-                    .fixedSize()
-                if sample.isFrozen {
-                    Text("FROZEN")
-                        .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
-                        .kerning(0.4)
-                        .foregroundColor(Theme.blueInk)
-                        .fixedSize()
-                }
-                Spacer(minLength: 0)
+                    .truncationMode(.middle)
+                    .help(subtitleText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -432,6 +441,12 @@ struct ProcessRowView: View {
 
     @State private var hovering = false
 
+    private var subtitleText: String {
+        sample.commandLine.isEmpty
+            ? "pid \(sample.pid)"
+            : "pid \(sample.pid) · \(sample.commandLine)"
+    }
+
     var body: some View {
         HStack(spacing: RowMetrics.gap) {
             HStack(spacing: 9) {
@@ -443,15 +458,18 @@ struct ProcessRowView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                     HStack(spacing: 6) {
-                        Text("pid \(sample.pid)")
+                        Text(subtitleText)
                             .font(.system(size: 10, weight: .regular, design: .monospaced))
                             .foregroundColor(Theme.muted)
                             .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(subtitleText)
                         if sample.isFrozen {
                             Text("FROZEN")
                                 .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
                                 .kerning(0.4)
                                 .foregroundColor(Theme.blueInk)
+                                .fixedSize()
                         }
                     }
                 }
