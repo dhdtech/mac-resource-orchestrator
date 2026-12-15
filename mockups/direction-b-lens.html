@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B — LENS · Resource Orchestrator</title>
+<style>
+  /* ---------- Light tokens (default) ---------- */
+  :root {
+    --wall-1: #DCE6FF;
+    --wall-2: #E7DBFF;
+    --wall-3: #C9D3E4;
+    --wall-base: #DFE6F2;
+
+    --menubar-bg: rgba(245, 247, 252, .62);
+    --menubar-ink: #16171A;
+    --menubar-line: rgba(0,0,0,.06);
+
+    --panel: rgba(250, 250, 252, .86);
+    --notch: rgba(248, 249, 252, .95);
+    --edge: rgba(255,255,255,.7);
+    --edge-outline: rgba(0,0,0,.08);
+    --shadow-1: rgba(20, 30, 60, .24);
+    --shadow-2: rgba(20, 30, 60, .12);
+
+    --card: #FFFFFF;
+    --card-hover: rgba(118,118,128,.05);
+    --card-shadow: rgba(20,30,60,.06);
+    --card-outline: rgba(20,30,60,.06);
+
+    --gauge-bg: rgba(255,255,255,.72);
+    --gauge-edge: rgba(255,255,255,.9);
+
+    --ink: #1C1C1E;
+    --ink-2: #48484A;
+    --muted: #636366;
+    --line: rgba(60,60,67,.14);
+    --line-strong: rgba(60,60,67,.22);
+    --tint: rgba(118,118,128,.08);
+    --seg-on-bg: #FFFFFF;
+    --seg-on-shadow: rgba(0,0,0,.12);
+    --track: rgba(60,60,67,.12);
+
+    --blue: #0A84FF;
+    --blue-ink: #0057C2;
+    --green: #30B15A;
+    --green-ink: #1F7A43;
+    --orange: #F59E0B;
+    --red: #FF3B30;
+    --red-ink: #C81E1E;
+    --purple: #7C5CFC;
+
+    --focus: #0A6EDB;
+    --wall-ink: #3A3A3E;
+    --wall-blue: #004FAD;
+
+    --stat-cpu: #C2410C;
+    --stat-cpu-hot: #C81E1E;
+    --stat-ram: #52525B;
+    --share-hot: #C2410C;
+    --share-mid: #EA580C;
+    --share-dim: #7B8799;
+
+    --rule-bg-a: rgba(48,177,90,.12);
+    --rule-bg-b: rgba(48,177,90,.04);
+    --rule-border: rgba(48,177,90,.22);
+    --rule-ink: #1F6B3A;
+    --rule-armed: #1E6B3C;
+
+    --foot-bg: rgba(255,255,255,.55);
+    --toast-bg: rgba(28, 28, 30, .92);
+    --toast-ink: #fff;
+  }
+
+  /* ---------- Dark tokens: system preference OR forced data-theme ---------- */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --wall-1: #1E2A44;
+      --wall-2: #2A2144;
+      --wall-3: #10131A;
+      --wall-base: #12151C;
+
+      --menubar-bg: rgba(28, 30, 36, .62);
+      --menubar-ink: #F2F3F5;
+      --menubar-line: rgba(255,255,255,.07);
+
+      --panel: rgba(30, 31, 35, .84);
+      --notch: rgba(32, 33, 38, .96);
+      --edge: rgba(255,255,255,.12);
+      --edge-outline: rgba(0,0,0,.5);
+      --shadow-1: rgba(0, 0, 0, .55);
+      --shadow-2: rgba(0, 0, 0, .35);
+
+      --card: #232428;
+      --card-hover: rgba(255,255,255,.05);
+      --card-shadow: rgba(0,0,0,.3);
+      --card-outline: rgba(255,255,255,.07);
+
+      --gauge-bg: rgba(44, 45, 50, .8);
+      --gauge-edge: rgba(255,255,255,.08);
+
+      --ink: #F4F4F6;
+      --ink-2: #B8B8BE;
+      --muted: #A0A0A6;
+      --line: rgba(255,255,255,.1);
+      --line-strong: rgba(255,255,255,.18);
+      --tint: rgba(255,255,255,.08);
+      --seg-on-bg: #3A3B40;
+      --seg-on-shadow: rgba(0,0,0,.45);
+      --track: rgba(255,255,255,.12);
+
+      --blue: #5FA8FF;
+      --blue-ink: #5FA8FF;
+      --green: #4CC472;
+      --green-ink: #4CC472;
+      --orange: #F6B03C;
+      --red: #FF6961;
+      --red-ink: #FF8A80;
+      --purple: #9A82FF;
+
+      --focus: #5FA8FF;
+      --wall-ink: #B8B8BE;
+      --wall-blue: #7CB6FF;
+
+      --stat-cpu: #FDBA74;
+      --stat-cpu-hot: #FF7A6E;
+      --stat-ram: #9A9AA1;
+      --share-hot: #FDBA74;
+      --share-mid: #F97316;
+      --share-dim: #7A7F8A;
+
+      --rule-bg-a: rgba(76,196,114,.16);
+      --rule-bg-b: rgba(76,196,114,.05);
+      --rule-border: rgba(76,196,114,.28);
+      --rule-ink: #8EDCA6;
+      --rule-armed: #6FD48F;
+
+      --foot-bg: rgba(255,255,255,.04);
+      --toast-bg: rgba(58, 59, 64, .96);
+      --toast-ink: #fff;
+    }
+  }
+  :root[data-theme="dark"] {
+    --wall-1: #1E2A44;
+    --wall-2: #2A2144;
+    --wall-3: #10131A;
+    --wall-base: #12151C;
+
+    --menubar-bg: rgba(28, 30, 36, .62);
+    --menubar-ink: #F2F3F5;
+    --menubar-line: rgba(255,255,255,.07);
+
+    --panel: rgba(30, 31, 35, .84);
+    --notch: rgba(32, 33, 38, .96);
+    --edge: rgba(255,255,255,.12);
+    --edge-outline: rgba(0,0,0,.5);
+    --shadow-1: rgba(0, 0, 0, .55);
+    --shadow-2: rgba(0, 0, 0, .35);
+
+    --card: #232428;
+    --card-hover: rgba(255,255,255,.05);
+    --card-shadow: rgba(0,0,0,.3);
+    --card-outline: rgba(255,255,255,.07);
+
+    --gauge-bg: rgba(44, 45, 50, .8);
+    --gauge-edge: rgba(255,255,255,.08);
+
+    --ink: #F4F4F6;
+    --ink-2: #B8B8BE;
+    --muted: #8A8A90;
+    --line: rgba(255,255,255,.1);
+    --line-strong: rgba(255,255,255,.18);
+    --tint: rgba(255,255,255,.08);
+    --seg-on-bg: #3A3B40;
+    --seg-on-shadow: rgba(0,0,0,.45);
+    --track: rgba(255,255,255,.12);
+
+    --blue: #5FA8FF;
+    --green: #4CC472;
+    --orange: #F6B03C;
+    --red: #FF6961;
+    --purple: #9A82FF;
+
+    --stat-cpu: #FDBA74;
+    --stat-cpu-hot: #FF7A6E;
+    --stat-ram: #9A9AA1;
+    --share-hot: #FB923C;
+    --share-mid: #7C4A1E;
+    --share-dim: #3A3B40;
+
+    --rule-bg-a: rgba(76,196,114,.16);
+    --rule-bg-b: rgba(76,196,114,.05);
+    --rule-border: rgba(76,196,114,.28);
+    --rule-ink: #8EDCA6;
+    --rule-armed: #6FD48F;
+
+    --foot-bg: rgba(255,255,255,.04);
+    --toast-bg: rgba(58, 59, 64, .96);
+    --toast-ink: #fff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  button { font-family: inherit; }
+  button:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+  .icon-btn:focus-visible, .kill-all:focus-visible { outline-offset: 1px; }
+  .more:focus-visible { outline-offset: -2px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: #08090B;
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .desktop {
+    position: relative; width: 920px; height: 720px;
+    border-radius: 18px; overflow: hidden;
+    background:
+      radial-gradient(700px 420px at 80% 0%, var(--wall-1) 0%, transparent 65%),
+      radial-gradient(600px 420px at 0% 100%, var(--wall-2) 0%, transparent 60%),
+      linear-gradient(160deg, var(--wall-base) 0%, var(--wall-3) 100%);
+    box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 0 0 1px var(--line);
+    transition: background 200ms ease;
+  }
+
+  /* Theme preview switch */
+  .theme-switch {
+    position: absolute; top: 42px; left: 18px; z-index: 20;
+    display: inline-flex; gap: 2px; padding: 3px;
+    background: var(--panel); border: 1px solid var(--edge); outline: 1px solid var(--edge-outline);
+    border-radius: 10px; backdrop-filter: blur(20px);
+    box-shadow: 0 4px 14px var(--shadow-2);
+  }
+  .theme-switch button {
+    font-family: -apple-system, sans-serif; font-size: 11px; font-weight: 600;
+    color: var(--ink-2); background: transparent; border: 0;
+    padding: 6px 10px; min-height: 24px; border-radius: 7px; cursor: pointer;
+  }
+  .theme-switch button.on { background: var(--seg-on-bg); color: var(--ink); box-shadow: 0 1px 3px var(--seg-on-shadow); }
+
+  /* Menu bar */
+  .menubar {
+    position: absolute; top: 0; left: 0; right: 0; height: 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; font-size: 12.5px; color: var(--menubar-ink);
+    background: var(--menubar-bg);
+    backdrop-filter: blur(22px) saturate(1.4);
+    border-bottom: 1px solid var(--menubar-line);
+    z-index: 5;
+  }
+  .menubar .left, .menubar .right { display: flex; align-items: center; gap: 16px; }
+  .menubar .apple { width: 14px; height: 14px; fill: var(--menubar-ink); }
+  .menubar .appname { font-weight: 600; }
+  .menubar .item.active {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 8px; border-radius: 7px;
+    background: rgba(10, 132, 255, .14); color: var(--blue-ink);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; font-weight: 600;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--stat-cpu); }
+
+  /* Popover */
+  .popover-anchor { position: absolute; top: 30px; right: 88px; z-index: 10; }
+  .popover {
+    width: 424px; margin-top: 6px;
+    background: var(--panel);
+    backdrop-filter: blur(30px) saturate(1.6);
+    border: 1px solid var(--edge);
+    outline: 1px solid var(--edge-outline);
+    border-radius: 18px;
+    box-shadow: 0 28px 70px var(--shadow-1), 0 2px 8px var(--shadow-2);
+    overflow: hidden;
+    position: relative;
+    transition: background 200ms ease;
+  }
+  .notch {
+    position: absolute; top: -6px; right: 112px;
+    width: 12px; height: 12px;
+    background: var(--notch);
+    border-left: 1px solid var(--edge);
+    border-top: 1px solid var(--edge);
+    transform: rotate(45deg);
+  }
+
+  /* Header */
+  .head { padding: 16px 16px 14px; }
+  .head-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand-mark {
+    width: 22px; height: 22px; border-radius: 7px;
+    background: linear-gradient(145deg, #0A84FF, #7C5CFC);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: white; font-family: ui-monospace, "SF Mono", monospace; font-size: 10.5px; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(10, 132, 255, .35);
+  }
+  .brand-name { font-size: 13px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
+  .brand-name span { color: var(--muted); font-weight: 500; }
+  .pin-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 550; color: var(--ink-2);
+    background: var(--gauge-bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 5px 10px; cursor: pointer;
+    transition: 160ms ease;
+  }
+  .pin-btn:hover { border-color: var(--line-strong); }
+
+  /* Gauges */
+  .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gauge {
+    display: flex; align-items: center; gap: 12px; min-width: 0;
+    background: var(--gauge-bg);
+    border: 1px solid var(--gauge-edge);
+    border-radius: 14px; padding: 10px 12px;
+  }
+  .ring { width: 48px; height: 48px; position: relative; flex: 0 0 48px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { stroke: var(--track); }
+  .ring .val { stroke-linecap: round; transition: stroke-dashoffset 500ms ease; }
+  .ring.cpu .val { stroke: url(#cpuGrad); }
+  .ring.mem .val { stroke: url(#memGrad); }
+  .ring .pct {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 11px; font-weight: 650;
+    color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .gauge-meta { min-width: 0; }
+  .gauge-meta .lbl { font-size: 11px; color: var(--muted); font-weight: 550; margin-bottom: 1px; }
+  .gauge-meta .val { font-size: 15px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .gauge-meta .sub { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, "SF Mono", monospace; }
+
+  /* Controls */
+  .controls { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 12px; }
+  .seg { display: inline-flex; background: var(--tint); border-radius: 9px; padding: 2px; }
+  .seg button {
+    font-size: 11.5px; font-weight: 600; color: var(--ink-2);
+    background: transparent; border: 0; border-radius: 7px;
+    padding: 6px 12px; min-height: 24px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+    transition: 140ms ease;
+  }
+  .seg button.on { background: var(--seg-on-bg); color: var(--ink); box-shadow: 0 1px 3px var(--seg-on-shadow); }
+  .seg button.on.cpu { color: var(--stat-cpu); }
+  .seg button.on.mem { color: var(--blue-ink); }
+  .count-note { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Rule banner */
+  .rule {
+    margin: 0 12px 10px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 11px;
+    background: linear-gradient(90deg, var(--rule-bg-a), var(--rule-bg-b));
+    border: 1px solid var(--rule-border);
+    border-radius: 10px;
+    font-size: 11.5px; color: var(--rule-ink);
+  }
+  .rule .pulse {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green-ink);
+    box-shadow: 0 0 0 3px rgba(48,177,90,.2);
+    animation: pulse 2s ease-in-out infinite; flex: 0 0 7px;
+  }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(48,177,90,.06); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+    .rule .pulse { animation: none; }
+  }
+  .rule b { font-weight: 650; }
+  .rule .arrow { opacity: .6; }
+  .rule .armed { margin-left: auto; font-size: 10px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--rule-armed); }
+
+  /* ---------- LIST: fixed column grid shared by group, single & child rows ----------
+     Popover 424 − 2 border = 422; list pad 10+10 → card 402.
+     Row: pad 11+10 → inner 381.
+     Columns: [ name: minmax(0,1fr) = 175px ] [ CPU: 46px ] [ RAM: 56px ] [ actions: 80px ], gap 8px.
+     175 + 46 + 56 + 80 + 3×8 = 381. Name cell: tile 30 + gap 9 + meta 136.
+     Child: pad-left 50, pad-right 10 → inner 342 → name 136; CPU/RAM/actions start at
+     the same card-relative x as parent rows (50+136+8 = 11+175+8 = 194). */
+  .list { padding: 0 10px 6px; max-height: 352px; overflow-y: auto; overflow-x: hidden; }
+  .list::-webkit-scrollbar { width: 6px; }
+  .list::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 13px;
+    margin-bottom: 7px;
+    box-shadow: 0 1px 2px var(--card-shadow), 0 0 0 .5px var(--card-outline);
+    overflow: hidden;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px 56px 80px;
+    align-items: center;
+    column-gap: 8px;
+    padding: 9px 10px 9px 11px;
+    transition: background 120ms ease;
+  }
+  .card > .row.expandable { cursor: pointer; }
+  .card > .row.expandable:hover { background: var(--card-hover); }
+
+  .name-col { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  /* Expandable group name area is a real button (no nested interactive inside role=button) */
+  button.name-col.group-toggle {
+    background: transparent; border: 0; margin: 0; padding: 0;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+    width: 100%; border-radius: 8px;
+  }
+  .tile {
+    width: 30px; height: 30px; border-radius: 9px; flex: 0 0 30px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff; letter-spacing: -.02em;
+  }
+  .tile.claude { background: linear-gradient(145deg, #F97316, #EA580C); }
+  .tile.chrome { background: linear-gradient(145deg, #3B82F6, #2563EB); }
+  .tile.docker { background: linear-gradient(145deg, #0EA5E9, #0284C7); }
+  .tile.cursor { background: linear-gradient(145deg, #1F2937, #111827); }
+  .tile.node { background: linear-gradient(145deg, #22C55E, #16A34A); }
+  .tile.sys  { background: linear-gradient(145deg, #94A3B8, #64748B); }
+  .meta { min-width: 0; overflow: hidden; }
+  .pname {
+    font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -.01em;
+    display: flex; align-items: center; gap: 5px;
+    white-space: nowrap; overflow: hidden;
+    min-width: 0;
+  }
+  .pname > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .badge {
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 10px; font-weight: 600;
+    color: var(--ink-2); background: var(--tint);
+    border-radius: 5px; padding: 1px 4px; flex: 0 0 auto; white-space: nowrap;
+  }
+  .chev {
+    width: 8px; height: 8px; flex: 0 0 8px; margin-left: -2px;
+    color: var(--muted); transition: transform 140ms ease;
+  }
+  .row[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+  .sub {
+    display: flex; align-items: center; gap: 6px; margin-top: 4px;
+    min-width: 0; max-width: 100%; overflow: hidden;
+  }
+  .pid { font-family: ui-monospace, "SF Mono", monospace; font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .pname .pid { flex: 0 0 auto; }
+  .shares {
+    display: inline-flex; gap: 2px; align-items: center; height: 6px;
+    min-width: 0; max-width: 100%; overflow: hidden;
+  }
+  .shares i { display: block; flex: 0 0 auto; height: 100%; border-radius: 2px; background: var(--share-mid); }
+  .shares i.hot { background: var(--share-hot); }
+  .shares i.dim { background: var(--share-dim); }
+
+  /* Stat columns: fixed width, label on top, single value line, never wraps */
+  .stat { text-align: right; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  .stat-lbl {
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 9px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); line-height: 1;
+  }
+  .stat-val {
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 12px; font-weight: 650; line-height: 1.3;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    color: var(--ink);
+  }
+  .stat-val small { font-weight: 500; font-size: 9px; color: var(--muted); margin-left: 1px; }
+  .stat.cpu .stat-val.warm { color: var(--stat-cpu); }
+  .stat.cpu .stat-val.hot { color: var(--stat-cpu-hot); }
+  .stat.ram .stat-val { color: var(--ink-2); font-weight: 550; }
+
+  /* Actions column: fixed 80px, right-aligned (freeze 26 + gap 4 + Kill all ≤46 = ≤76) */
+  .actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+    min-width: 0;
+  }
+  .icon-btn {
+    width: 26px; height: 26px; border-radius: 8px; flex: 0 0 26px;
+    border: 0; background: transparent; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: 140ms ease;
+  }
+  .icon-btn:hover { background: rgba(255,59,48,.1); color: var(--red); }
+  .icon-btn.freeze:hover { background: rgba(10,132,255,.1); color: var(--blue); }
+  .icon-btn:active { transform: scale(.92); }
+  .icon-btn svg { width: 13px; height: 13px; }
+  .kill-all {
+    font-size: 10px; font-weight: 650; line-height: 1; white-space: nowrap;
+    color: var(--ink-2); background: var(--tint); border: 0;
+    border-radius: 7px; padding: 6px 7px; height: 26px;
+    cursor: pointer; transition: 140ms ease; flex: 0 0 auto;
+  }
+  .kill-all:hover { background: rgba(255,59,48,.12); color: var(--red-ink); }
+
+  /* Expanded children: same grid tracks as parent; child pad-left 50 = parent name-text x */
+  .children { padding: 0; }
+  .child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px 56px 80px;
+    column-gap: 8px;
+    align-items: center;
+    padding: 7px 10px 7px 50px;
+    border-top: 1px solid var(--line);
+    position: relative;
+  }
+  .child::before {
+    content: ""; position: absolute; left: 20px; top: 50%; width: 16px; height: 1px;
+    background: var(--line);
+  }
+  .child .name-col { gap: 0; }
+  .child .pname { font-size: 12px; font-weight: 500; }
+  .child .stat-val { font-size: 11.5px; }
+  .more {
+    display: block; width: 100%; text-align: left;
+    padding: 8px 10px 8px 50px; font-size: 11.5px; color: var(--blue-ink);
+    background: transparent; border: 0; border-top: 1px solid var(--line);
+    cursor: pointer; font-weight: 550; transition: background 120ms ease;
+  }
+  .more:hover { background: var(--card-hover); }
+
+  /* Footer */
+  .foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--foot-bg);
+  }
+  .foot .fbtn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; border: 0; color: var(--ink-2);
+    font-size: 11.5px; font-weight: 550; cursor: pointer;
+    padding: 6px 8px; min-height: 24px; border-radius: 7px; transition: 140ms ease;
+  }
+  .foot .fbtn:hover { background: var(--tint); color: var(--ink); }
+  .foot .fbtn svg { width: 14px; height: 14px; }
+  .foot .right { display: flex; gap: 2px; align-items: center; }
+  .on-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-ink); }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 48px; transform: translate(-50%, 8px);
+    background: var(--toast-bg); color: var(--toast-ink);
+    font-size: 11.5px; padding: 8px 13px; border-radius: 10px;
+    opacity: 0; pointer-events: none; transition: 180ms ease;
+    white-space: nowrap; z-index: 20;
+    box-shadow: 0 8px 24px var(--shadow-1);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast b { color: #FF8A80; }
+
+  .legend {
+    position: absolute; left: 20px; bottom: 18px;
+    font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--wall-ink); font-weight: 600;
+  }
+  .legend b { color: var(--wall-blue); }
+</style>
+</head>
+<body>
+<div class="desktop">
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="cpuGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#FF3B30"/>
+      </linearGradient>
+      <linearGradient id="memGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#7C5CFC"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="theme-switch" role="group" aria-label="Preview theme">
+    <button type="button" data-theme-btn="auto" class="on" aria-pressed="true">Auto</button>
+    <button type="button" data-theme-btn="light" aria-pressed="false">Light</button>
+    <button type="button" data-theme-btn="dark" aria-pressed="false">Dark</button>
+  </div>
+
+  <div class="menubar">
+    <div class="left">
+      <svg class="apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.65c.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.73c1.24-.02 2.03-1.13 2.79-2.24.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.67zM14.1 5.89c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.78-.97 2.83 1.02.08 2.07-.52 2.71-1.29z"/></svg>
+      <span class="appname">Orchestrator</span>
+      <span>File</span><span>View</span><span>Rules</span>
+    </div>
+    <div class="right">
+      <span class="item active"><span class="status-dot"></span>84% · 21.4G</span>
+      <span>Mon Dec 15</span><span>14:32</span>
+    </div>
+  </div>
+
+  <div class="popover-anchor">
+    <div class="notch"></div>
+    <div class="popover">
+      <!-- HEADER -->
+      <div class="head">
+        <div class="head-top">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">RO</span>
+            <span class="brand-name">Resource <span>Orchestrator</span></span>
+          </div>
+          <button type="button" class="pin-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+            Pin
+          </button>
+        </div>
+        <div class="gauges">
+          <div class="gauge">
+            <div class="ring cpu">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="track" cx="24" cy="24" r="20" fill="none" stroke-width="4.5"/>
+                <circle class="val" cx="24" cy="24" r="20" fill="none" stroke-width="4.5"
+                        stroke-dasharray="125.66" stroke-dashoffset="20.1"/>
+              </svg>
+              <span class="pct">84%</span>
+            </div>
+            <div class="gauge-meta">
+              <div class="lbl">CPU</div>
+              <div class="val">8 cores</div>
+              <div class="sub">load 6.7</div>
+            </div>
+          </div>
+          <div class="gauge">
+            <div class="ring mem">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="track" cx="24" cy="24" r="20" fill="none" stroke-width="4.5"/>
+                <circle class="val" cx="24" cy="24" r="20" fill="none" stroke-width="4.5"
+                        stroke-dasharray="125.66" stroke-dashoffset="41.5"/>
+              </svg>
+              <span class="pct">67%</span>
+            </div>
+            <div class="gauge-meta">
+              <div class="lbl">Memory</div>
+              <div class="val">21.4 GB</div>
+              <div class="sub">of 32 GB</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Sort by">
+          <button type="button" class="on cpu" data-sort="cpu" aria-pressed="true">CPU ↓</button>
+          <button type="button" class="mem" data-sort="ram" aria-pressed="false">Memory</button>
+        </div>
+        <span class="count-note">74 processes · 6 groups</span>
+      </div>
+
+      <!-- RULE BANNER -->
+      <div class="rule">
+        <span class="pulse" aria-hidden="true"></span>
+        <span><b>Claude</b> &gt; 50% CPU for 3 min</span>
+        <span class="arrow" aria-hidden="true">→</span>
+        <span>Freeze</span>
+        <span class="armed">armed</span>
+      </div>
+
+      <!-- LIST -->
+      <div class="list">
+        <!-- Claude card -->
+        <div class="card" data-name="Claude" data-cpu="62.4" data-ram="9.8">
+          <div class="row group expandable" data-group="claude">
+            <button type="button" class="name-col group-toggle" aria-expanded="true" aria-controls="children-claude" aria-label="Claude, 39 processes, 62.4% CPU, 9.8 GB RAM">
+              <span class="tile claude" aria-hidden="true">C</span>
+              <div class="meta">
+                <div class="pname">
+                  <span>Claude</span>
+                  <span class="badge" title="39 processes">39<span class="sr-only"> processes</span></span>
+                  <svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg>
+                </div>
+                <div class="sub">
+                  <span class="shares" role="img" title="Share of group CPU per process" aria-label="CPU share by process: top 5 of 39 shown, remainder dimmed">
+                    <i class="hot" style="width:14px"></i>
+                    <i class="hot" style="width:10px"></i>
+                    <i style="width:7px"></i>
+                    <i style="width:5px"></i>
+                    <i class="dim" style="width:22px"></i>
+                  </span>
+                </div>
+              </div>
+            </button>
+            <div class="stat cpu">
+              <span class="stat-lbl">CPU</span>
+              <span class="stat-val hot">62.4<small>%</small></span>
+            </div>
+            <div class="stat ram">
+              <span class="stat-lbl">RAM</span>
+              <span class="stat-val">9.8<small>GB</small></span>
+            </div>
+            <div class="actions">
+              <button type="button" class="icon-btn freeze" title="Freeze all (SIGSTOP)" aria-label="Freeze all Claude processes">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="kill-all" data-kill="Claude × 39" aria-label="Kill all Claude processes" title="Kill all (SIGTERM → SIGKILL)">Kill all</button>
+            </div>
+          </div>
+          <div class="children" id="children-claude" data-children="claude">
+            <div class="child">
+              <div class="name-col"><span class="pname"><span>claude</span><span class="pid">pid 48211</span></span></div>
+              <div class="stat cpu"><span class="stat-val warm">21.3<small>%</small></span></div>
+              <div class="stat ram"><span class="stat-val">1.9<small>GB</small></span></div>
+              <div class="actions">
+                <button type="button" class="icon-btn freeze" title="Freeze (SIGSTOP)" aria-label="Freeze pid 48211">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                </button>
+                <button type="button" class="icon-btn" title="Kill (SIGTERM → SIGKILL)" data-kill="claude pid 48211" aria-label="Kill pid 48211">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="child">
+              <div class="name-col"><span class="pname"><span>claude</span><span class="pid">pid 47903</span></span></div>
+              <div class="stat cpu"><span class="stat-val warm">14.8<small>%</small></span></div>
+              <div class="stat ram"><span class="stat-val">1.4<small>GB</small></span></div>
+              <div class="actions">
+                <button type="button" class="icon-btn freeze" title="Freeze (SIGSTOP)" aria-label="Freeze pid 47903">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                </button>
+                <button type="button" class="icon-btn" title="Kill (SIGTERM → SIGKILL)" data-kill="claude pid 47903" aria-label="Kill pid 47903">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="child">
+              <div class="name-col"><span class="pname"><span>claude</span><span class="pid">pid 47550</span></span></div>
+              <div class="stat cpu"><span class="stat-val">9.6<small>%</small></span></div>
+              <div class="stat ram"><span class="stat-val">1.1<small>GB</small></span></div>
+              <div class="actions">
+                <button type="button" class="icon-btn freeze" title="Freeze (SIGSTOP)" aria-label="Freeze pid 47550">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                </button>
+                <button type="button" class="icon-btn" title="Kill (SIGTERM → SIGKILL)" data-kill="claude pid 47550" aria-label="Kill pid 47550">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="child">
+              <div class="name-col"><span class="pname"><span>claude</span><span class="pid">pid 47318</span></span></div>
+              <div class="stat cpu"><span class="stat-val">6.1<small>%</small></span></div>
+              <div class="stat ram"><span class="stat-val">0.8<small>GB</small></span></div>
+              <div class="actions">
+                <button type="button" class="icon-btn freeze" title="Freeze (SIGSTOP)" aria-label="Freeze pid 47318">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                </button>
+                <button type="button" class="icon-btn" title="Kill (SIGTERM → SIGKILL)" data-kill="claude pid 47318" aria-label="Kill pid 47318">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="more" data-more="Claude">Show 35 more</button>
+          </div>
+        </div>
+
+        <!-- Chrome -->
+        <div class="card" data-name="Google Chrome" data-cpu="11.2" data-ram="3.4">
+          <div class="row group">
+            <div class="name-col">
+              <span class="tile chrome" aria-hidden="true">G</span>
+              <div class="meta">
+                <div class="pname">
+                  <span>Google Chrome</span>
+                  <span class="badge" title="18 processes">18<span class="sr-only"> processes</span></span>
+                </div>
+                <div class="sub">
+                  <span class="shares" role="img" aria-label="CPU share by process: top 4 of 18 shown, remainder dimmed"><i style="width:16px"></i><i style="width:9px"></i><i style="width:6px"></i><i class="dim" style="width:32px"></i></span>
+                </div>
+              </div>
+            </div>
+            <div class="stat cpu"><span class="stat-lbl">CPU</span><span class="stat-val">11.2<small>%</small></span></div>
+            <div class="stat ram"><span class="stat-lbl">RAM</span><span class="stat-val">3.4<small>GB</small></span></div>
+            <div class="actions">
+              <button type="button" class="icon-btn freeze" title="Freeze all (SIGSTOP)" aria-label="Freeze all Chrome processes">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="kill-all" data-kill="Google Chrome × 18" aria-label="Kill all Chrome processes" title="Kill all (SIGTERM → SIGKILL)">Kill all</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Docker -->
+        <div class="card" data-name="Docker Desktop" data-cpu="6.8" data-ram="2.9">
+          <div class="row group">
+            <div class="name-col">
+              <span class="tile docker" aria-hidden="true">D</span>
+              <div class="meta">
+                <div class="pname">
+                  <span>Docker Desktop</span>
+                  <span class="badge" title="7 processes">7<span class="sr-only"> processes</span></span>
+                </div>
+                <div class="sub">
+                  <span class="shares" role="img" aria-label="CPU share by process: top 4 of 7 shown, remainder dimmed"><i style="width:13px"></i><i style="width:8px"></i><i style="width:6px"></i><i class="dim" style="width:26px"></i></span>
+                </div>
+              </div>
+            </div>
+            <div class="stat cpu"><span class="stat-lbl">CPU</span><span class="stat-val">6.8<small>%</small></span></div>
+            <div class="stat ram"><span class="stat-lbl">RAM</span><span class="stat-val">2.9<small>GB</small></span></div>
+            <div class="actions">
+              <button type="button" class="icon-btn freeze" title="Freeze all (SIGSTOP)" aria-label="Freeze all Docker processes">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="kill-all" data-kill="Docker Desktop × 7" aria-label="Kill all Docker processes" title="Kill all (SIGTERM → SIGKILL)">Kill all</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cursor -->
+        <div class="card" data-name="Cursor" data-cpu="4.1" data-ram="1.2">
+          <div class="row group">
+            <div class="name-col">
+              <span class="tile cursor" aria-hidden="true">Cu</span>
+              <div class="meta">
+                <div class="pname">
+                  <span>Cursor</span>
+                  <span class="badge" title="6 processes">6<span class="sr-only"> processes</span></span>
+                </div>
+                <div class="sub">
+                  <span class="shares" role="img" aria-label="CPU share by process: top 3 of 6 shown, remainder dimmed"><i style="width:12px"></i><i style="width:7px"></i><i class="dim" style="width:24px"></i></span>
+                </div>
+              </div>
+            </div>
+            <div class="stat cpu"><span class="stat-lbl">CPU</span><span class="stat-val">4.1<small>%</small></span></div>
+            <div class="stat ram"><span class="stat-lbl">RAM</span><span class="stat-val">1.2<small>GB</small></span></div>
+            <div class="actions">
+              <button type="button" class="icon-btn freeze" title="Freeze all (SIGSTOP)" aria-label="Freeze all Cursor processes">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="kill-all" data-kill="Cursor × 6" aria-label="Kill all Cursor processes" title="Kill all (SIGTERM → SIGKILL)">Kill all</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- WindowServer -->
+        <div class="card" data-name="WindowServer" data-cpu="2.8" data-ram="0.6">
+          <div class="row">
+            <div class="name-col">
+              <span class="tile sys" aria-hidden="true">W</span>
+              <div class="meta">
+                <div class="pname"><span>WindowServer</span></div>
+                <div class="sub"><span class="pid">pid 212</span></div>
+              </div>
+            </div>
+            <div class="stat cpu"><span class="stat-lbl">CPU</span><span class="stat-val">2.8<small>%</small></span></div>
+            <div class="stat ram"><span class="stat-lbl">RAM</span><span class="stat-val">0.6<small>GB</small></span></div>
+            <div class="actions">
+              <button type="button" class="icon-btn freeze" title="Freeze (SIGSTOP)" aria-label="Freeze WindowServer pid 212">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="icon-btn" title="Kill (SIGTERM → SIGKILL)" data-kill="WindowServer pid 212" aria-label="Kill WindowServer pid 212">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- node -->
+        <div class="card" data-name="node" data-cpu="1.9" data-ram="0.84">
+          <div class="row group">
+            <div class="name-col">
+              <span class="tile node" aria-hidden="true">N</span>
+              <div class="meta">
+                <div class="pname">
+                  <span>node</span>
+                  <span class="badge" title="3 processes">3<span class="sr-only"> processes</span></span>
+                </div>
+                <div class="sub">
+                  <span class="shares" role="img" aria-label="CPU share by process: top 3 of 3 shown"><i style="width:10px"></i><i style="width:6px"></i><i class="dim" style="width:18px"></i></span>
+                </div>
+              </div>
+            </div>
+            <div class="stat cpu"><span class="stat-lbl">CPU</span><span class="stat-val">1.9<small>%</small></span></div>
+            <div class="stat ram"><span class="stat-lbl">RAM</span><span class="stat-val">0.84<small>GB</small></span></div>
+            <div class="actions">
+              <button type="button" class="icon-btn freeze" title="Freeze all (SIGSTOP)" aria-label="Freeze all node processes">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="kill-all" data-kill="node × 3" aria-label="Kill all node processes" title="Kill all (SIGTERM → SIGKILL)">Kill all</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="foot">
+        <button type="button" class="fbtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Rules <span style="color:var(--green-ink);font-weight:650">1 armed</span>
+        </button>
+        <div class="right">
+          <button type="button" class="fbtn"><span class="on-dot" aria-hidden="true"></span>Startup on</button>
+          <button type="button" class="fbtn" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <div class="legend">Direction B · <b>LENS</b> — native glass, auto light/dark</div>
+</div>
+
+<script>
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function showToast(msg) {
+    toast.innerHTML = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+  }
+
+  // Theme preview: Auto follows macOS (prefers-color-scheme); Light/Dark force
+  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-theme-btn]').forEach(b => {
+        b.classList.remove('on');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      btn.classList.add('on');
+      btn.setAttribute('aria-pressed', 'true');
+      const t = btn.dataset.themeBtn;
+      if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', t);
+    });
+  });
+
+  function toggleGroup(row) {
+    const key = row.dataset.group;
+    const kids = key && document.getElementById('children-' + key);
+    const btn = row && row.querySelector('.group-toggle');
+    if (!kids || !btn) return;
+    const opening = kids.hidden;
+    kids.hidden = !opening;
+    btn.setAttribute('aria-expanded', String(opening));
+  }
+  document.querySelectorAll('.row.expandable').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('button:not(.group-toggle)')) return;
+      toggleGroup(row);
+    });
+  });
+
+  document.querySelectorAll('[data-kill]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showToast(`<b>SIGTERM</b> → ${btn.dataset.kill} · escalate to SIGKILL in 2s`);
+    });
+  });
+
+  document.querySelectorAll('.icon-btn.freeze').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showToast('SIGSTOP sent · resume from rules menu');
+    });
+  });
+
+  document.querySelectorAll('[data-more]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showToast(`<b>35 more</b> ${btn.dataset.more} processes · list truncated in this mockup`);
+    });
+  });
+
+  function sortCards(metric) {
+    const list = document.querySelector('.list');
+    [...list.querySelectorAll('.card')]
+      .sort((a, b) => parseFloat(b.dataset[metric]) - parseFloat(a.dataset[metric]))
+      .forEach(card => list.appendChild(card));
+  }
+
+  const segBtns = document.querySelectorAll('.seg button');
+  segBtns.forEach(btn => btn.addEventListener('click', () => {
+    segBtns.forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed','false'); });
+    btn.classList.add('on');
+    btn.setAttribute('aria-pressed','true');
+    sortCards(btn.dataset.sort);
+  }));
+</script>
+</body>
+</html>

@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — Rules · Resource Orchestrator</title>
+<style>
+  /* ---------- Light tokens (same system as direction-b-lens) ---------- */
+  :root {
+    --wall-1: #DCE6FF;
+    --wall-2: #E7DBFF;
+    --wall-3: #C9D3E4;
+    --wall-base: #DFE6F2;
+
+    --menubar-bg: rgba(245, 247, 252, .62);
+    --menubar-ink: #16171A;
+    --menubar-line: rgba(0,0,0,.06);
+
+    --panel: rgba(250, 250, 252, .86);
+    --edge: rgba(255,255,255,.7);
+    --edge-outline: rgba(0,0,0,.08);
+    --shadow-1: rgba(20, 30, 60, .24);
+    --shadow-2: rgba(20, 30, 60, .12);
+
+    --card: #FFFFFF;
+    --card-hover: rgba(118,118,128,.05);
+    --card-shadow: rgba(20,30,60,.06);
+    --card-outline: rgba(20,30,60,.06);
+
+    --gauge-bg: rgba(255,255,255,.72);
+    --gauge-edge: rgba(255,255,255,.9);
+
+    --ink: #1C1C1E;
+    --ink-2: #48484A;
+    --muted: #636366;
+    --line: rgba(60,60,67,.14);
+    --line-strong: rgba(60,60,67,.22);
+    --tint: rgba(118,118,128,.08);
+    --seg-on-bg: #FFFFFF;
+    --seg-on-shadow: rgba(0,0,0,.12);
+    --track: rgba(60,60,67,.12);
+
+    --blue: #0A84FF;
+    --blue-ink: #0057C2;
+    --green: #30B15A;
+    --green-ink: #1F7A43;
+    --orange: #F59E0B;
+    --red: #FF3B30;
+    --red-ink: #C81E1E;
+    --purple: #7C5CFC;
+
+    --focus: #0A6EDB;
+    --wall-ink: #3A3A3E;
+    --wall-blue: #004FAD;
+
+    --rule-bg-a: rgba(48,177,90,.12);
+    --rule-bg-b: rgba(48,177,90,.04);
+    --rule-border: rgba(48,177,90,.22);
+    --rule-ink: #1F6B3A;
+    --rule-armed: #1E6B3C;
+
+    --foot-bg: rgba(255,255,255,.55);
+    --sidebar-bg: rgba(240, 241, 246, .62);
+    --toast-bg: rgba(28, 28, 30, .92);
+    --toast-ink: #fff;
+    --switch-off: rgba(120,120,128,.32);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --wall-1: #1E2A44;
+      --wall-2: #2A2144;
+      --wall-3: #10131A;
+      --wall-base: #12151C;
+
+      --menubar-bg: rgba(28, 30, 36, .62);
+      --menubar-ink: #F2F3F5;
+      --menubar-line: rgba(255,255,255,.07);
+
+      --panel: rgba(30, 31, 35, .84);
+      --edge: rgba(255,255,255,.12);
+      --edge-outline: rgba(0,0,0,.5);
+      --shadow-1: rgba(0, 0, 0, .55);
+      --shadow-2: rgba(0, 0, 0, .35);
+
+      --card: #232428;
+      --card-hover: rgba(255,255,255,.05);
+      --card-shadow: rgba(0,0,0,.3);
+      --card-outline: rgba(255,255,255,.07);
+
+      --gauge-bg: rgba(44, 45, 50, .8);
+      --gauge-edge: rgba(255,255,255,.08);
+
+      --ink: #F4F4F6;
+      --ink-2: #B8B8BE;
+      --muted: #A0A0A6;
+      --line: rgba(255,255,255,.1);
+      --line-strong: rgba(255,255,255,.18);
+      --tint: rgba(255,255,255,.08);
+      --seg-on-bg: #3A3B40;
+      --seg-on-shadow: rgba(0,0,0,.45);
+      --track: rgba(255,255,255,.12);
+
+      --blue: #5FA8FF;
+      --blue-ink: #5FA8FF;
+      --green: #4CC472;
+      --green-ink: #4CC472;
+      --orange: #F6B03C;
+      --red: #FF6961;
+      --red-ink: #FF8A80;
+      --purple: #9A82FF;
+
+      --focus: #5FA8FF;
+      --wall-ink: #B8B8BE;
+      --wall-blue: #7CB6FF;
+
+      --rule-bg-a: rgba(76,196,114,.16);
+      --rule-bg-b: rgba(76,196,114,.05);
+      --rule-border: rgba(76,196,114,.28);
+      --rule-ink: #8EDCA6;
+      --rule-armed: #6FD48F;
+
+      --foot-bg: rgba(255,255,255,.04);
+      --sidebar-bg: rgba(255,255,255,.03);
+      --toast-bg: rgba(58, 59, 64, .96);
+      --toast-ink: #fff;
+      --switch-off: rgba(255,255,255,.24);
+    }
+  }
+  :root[data-theme="dark"] {
+    --wall-1: #1E2A44;
+    --wall-2: #2A2144;
+    --wall-3: #10131A;
+    --wall-base: #12151C;
+
+    --menubar-bg: rgba(28, 30, 36, .62);
+    --menubar-ink: #F2F3F5;
+    --menubar-line: rgba(255,255,255,.07);
+
+    --panel: rgba(30, 31, 35, .84);
+    --edge: rgba(255,255,255,.12);
+    --edge-outline: rgba(0,0,0,.5);
+    --shadow-1: rgba(0, 0, 0, .55);
+    --shadow-2: rgba(0, 0, 0, .35);
+
+    --card: #232428;
+    --card-hover: rgba(255,255,255,.05);
+    --card-shadow: rgba(0,0,0,.3);
+    --card-outline: rgba(255,255,255,.07);
+
+    --gauge-bg: rgba(44, 45, 50, .8);
+    --gauge-edge: rgba(255,255,255,.08);
+
+    --ink: #F4F4F6;
+    --ink-2: #B8B8BE;
+    --muted: #8A8A90;
+    --line: rgba(255,255,255,.1);
+    --line-strong: rgba(255,255,255,.18);
+    --tint: rgba(255,255,255,.08);
+    --seg-on-bg: #3A3B40;
+    --seg-on-shadow: rgba(0,0,0,.45);
+    --track: rgba(255,255,255,.12);
+
+    --blue: #5FA8FF;
+    --blue-ink: #5FA8FF;
+    --green: #4CC472;
+    --green-ink: #4CC472;
+    --orange: #F6B03C;
+    --red: #FF6961;
+    --red-ink: #FF8A80;
+    --purple: #9A82FF;
+
+    --focus: #5FA8FF;
+    --wall-ink: #B8B8BE;
+    --wall-blue: #7CB6FF;
+
+    --rule-bg-a: rgba(76,196,114,.16);
+    --rule-bg-b: rgba(76,196,114,.05);
+    --rule-border: rgba(76,196,114,.28);
+    --rule-ink: #8EDCA6;
+    --rule-armed: #6FD48F;
+
+    --foot-bg: rgba(255,255,255,.04);
+    --sidebar-bg: rgba(255,255,255,.03);
+    --toast-bg: rgba(58, 59, 64, .96);
+    --toast-ink: #fff;
+    --switch-off: rgba(255,255,255,.24);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  button, input { font-family: inherit; }
+  button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: #08090B;
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .desktop {
+    position: relative; width: 920px; height: 720px;
+    border-radius: 18px; overflow: hidden;
+    background:
+      radial-gradient(700px 420px at 80% 0%, var(--wall-1) 0%, transparent 65%),
+      radial-gradient(600px 420px at 0% 100%, var(--wall-2) 0%, transparent 60%),
+      linear-gradient(160deg, var(--wall-base) 0%, var(--wall-3) 100%);
+    box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 0 0 1px var(--line);
+  }
+
+  /* Theme preview switch */
+  .theme-switch {
+    position: absolute; top: 42px; left: 18px; z-index: 20;
+    display: inline-flex; gap: 2px; padding: 3px;
+    background: var(--panel); border: 1px solid var(--edge); outline: 1px solid var(--edge-outline);
+    border-radius: 10px; backdrop-filter: blur(20px);
+    box-shadow: 0 4px 14px var(--shadow-2);
+  }
+  .theme-switch button {
+    font-size: 11px; font-weight: 600; color: var(--ink-2);
+    background: transparent; border: 0; padding: 6px 10px; min-height: 24px;
+    border-radius: 7px; cursor: pointer;
+  }
+  .theme-switch button.on { background: var(--seg-on-bg); color: var(--ink); box-shadow: 0 1px 3px var(--seg-on-shadow); }
+
+  /* Menu bar */
+  .menubar {
+    position: absolute; top: 0; left: 0; right: 0; height: 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; font-size: 12.5px; color: var(--menubar-ink);
+    background: var(--menubar-bg); backdrop-filter: blur(22px) saturate(1.4);
+    border-bottom: 1px solid var(--menubar-line); z-index: 5;
+  }
+  .menubar .left, .menubar .right { display: flex; align-items: center; gap: 16px; }
+  .menubar .apple { width: 14px; height: 14px; fill: var(--menubar-ink); }
+  .menubar .appname { font-weight: 600; }
+  .menubar .item.active {
+    display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 7px;
+    background: rgba(10, 132, 255, .14); color: var(--blue);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; font-weight: 600;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+
+  /* Settings window */
+  .win {
+    position: absolute; left: 130px; top: 64px; width: 660px; height: 590px;
+    background: var(--panel);
+    backdrop-filter: blur(30px) saturate(1.6);
+    border: 1px solid var(--edge);
+    outline: 1px solid var(--edge-outline);
+    border-radius: 16px;
+    box-shadow: 0 28px 70px var(--shadow-1), 0 2px 8px var(--shadow-2);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .titlebar {
+    height: 40px; flex: 0 0 40px; display: flex; align-items: center;
+    padding: 0 14px; border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .lights .r { background: #FF5F57; } .lights .y { background: #FEBC2E; } .lights .g { background: #28C840; }
+  .titlebar .title {
+    position: absolute; left: 0; right: 0; text-align: center;
+    font-size: 12.5px; font-weight: 600; color: var(--ink-2); pointer-events: none;
+  }
+  .win-body { display: flex; flex: 1; min-height: 0; }
+
+  /* Sidebar */
+  .side {
+    width: 160px; flex: 0 0 160px; padding: 10px 8px;
+    background: var(--sidebar-bg); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .side .grp-lbl {
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 9px;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+    padding: 10px 10px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 7px 9px; min-height: 32px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 550;
+    cursor: pointer; text-align: left; transition: background 120ms ease;
+  }
+  .nav-item:hover { background: var(--tint); }
+  .nav-item.on { background: var(--seg-on-bg); color: var(--ink); box-shadow: 0 1px 2px var(--seg-on-shadow); font-weight: 650; }
+  .nav-item svg { width: 15px; height: 15px; flex: 0 0 15px; }
+  .nav-count {
+    margin-left: auto; font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 10px; font-weight: 650; color: var(--green-ink);
+    background: var(--rule-bg-a); border-radius: 5px; padding: 1px 5px;
+  }
+
+  /* Main pane */
+  .main { flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .pane.on { display: flex; }
+  .pane-head {
+    padding: 16px 20px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .pane-head h1 { font-size: 17px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+  .pane-head p { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .add-btn {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 650; color: var(--blue-ink);
+    background: rgba(10,132,255,.1); border: 1px solid rgba(10,132,255,.22);
+    border-radius: 8px; padding: 6px 10px; min-height: 28px; cursor: pointer;
+  }
+  .add-btn:hover { background: rgba(10,132,255,.16); }
+  .add-btn svg { width: 12px; height: 12px; }
+  .scroll { flex: 1; overflow-y: auto; padding: 0 16px 12px 20px; }
+  .scroll::-webkit-scrollbar { width: 6px; }
+  .scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+
+  /* Rule card */
+  .rule-card {
+    position: relative; background: var(--card); border-radius: 13px;
+    margin-bottom: 9px; padding: 11px 13px 11px 16px;
+    box-shadow: 0 1px 2px var(--card-shadow), 0 0 0 .5px var(--card-outline);
+    overflow: hidden;
+  }
+  /* signature: arming rail along the left edge */
+  .arm-rail {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--tint);
+  }
+  .arm-rail i { display: block; width: 100%; height: 0%; background: var(--green); transition: height 300ms ease; }
+  .rule-card.armed .arm-rail i { height: 57%; }
+  .rule-card.off .arm-rail i { height: 0%; }
+  .rule-card.off .r-title { color: var(--muted); }
+  .rule-card.dragging { opacity: .45; }
+  .rule-card.drop-target { box-shadow: 0 0 0 2px var(--blue), 0 6px 18px var(--shadow-2); }
+
+  .r-top { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  /* order controls: grip + priority number + keyboard move buttons */
+  .r-order {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+    height: 24px; padding: 0 5px 0 3px; border-radius: 6px;
+    background: var(--tint); color: var(--muted);
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 10px; font-weight: 650;
+    cursor: grab; user-select: none;
+  }
+  .r-order:active { cursor: grabbing; }
+  .r-order svg { width: 10px; height: 10px; }
+  .r-order b { color: var(--ink-2); font-weight: 700; }
+  .r-move { display: inline-flex; flex-direction: row; gap: 1px; flex: 0 0 auto; }
+  .r-move button {
+    width: 22px; height: 24px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: 120ms ease;
+  }
+  .r-move button:hover { background: var(--tint); color: var(--ink); }
+  .r-move button:disabled { opacity: .3; cursor: default; background: transparent; }
+  .r-move svg { width: 11px; height: 11px; }
+  .r-icon {
+    width: 28px; height: 28px; border-radius: 8px; flex: 0 0 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff;
+  }
+  .r-icon.claude { background: linear-gradient(145deg, #F97316, #EA580C); }
+  .r-icon.node { background: linear-gradient(145deg, #22C55E, #16A34A); }
+  .r-icon.ram { background: linear-gradient(145deg, #0A84FF, #7C5CFC); }
+  .r-icon.chrome { background: linear-gradient(145deg, #3B82F6, #2563EB); }
+  .r-icon.any { background: linear-gradient(145deg, #64748B, #475569); }
+  .r-icon svg { width: 14px; height: 14px; }
+  .r-headline { min-width: 0; flex: 1; }
+  .r-title {
+    font-size: 13px; font-weight: 650; color: var(--ink); letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .r-status {
+    display: flex; align-items: center; gap: 5px; margin-top: 2px;
+    font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .r-status .live-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px; background: var(--muted); }
+  .rule-card.armed .r-status { color: var(--green-ink); }
+  .rule-card.armed .r-status .live-dot { background: var(--green); box-shadow: 0 0 0 3px rgba(48,177,90,.16); }
+  .rule-card.armed .r-status .countdown { color: var(--ink-2); margin-left: 2px; }
+
+  /* switch */
+  .switch {
+    flex: 0 0 36px; width: 36px; height: 22px; border-radius: 11px;
+    border: 0; padding: 2px; cursor: pointer; position: relative;
+    background: var(--switch-off); transition: background 160ms ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform 160ms ease;
+  }
+  .switch[aria-checked="true"] { background: var(--green); }
+  .switch[aria-checked="true"]::after { transform: translateX(14px); }
+
+  /* sentence builder */
+  .builder {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px;
+    padding-left: 37px;
+  }
+  .builder + .builder { margin-top: 6px; }
+  .lead {
+    flex: 0 0 34px; width: 34px;
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 9px;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  }
+  .tok {
+    display: inline-flex; align-items: center; gap: 3px;
+    height: 25px; padding: 0 7px; border-radius: 7px;
+    background: var(--tint); border: 1px solid transparent;
+    font-size: 11px; font-weight: 600; color: var(--ink); white-space: nowrap;
+  }
+  button.tok { cursor: pointer; }
+  button.tok:hover { border-color: var(--line-strong); background: var(--card-hover); }
+  .tok svg { width: 9px; height: 9px; color: var(--muted); }
+  .tok.num-input { width: 40px; padding: 0 3px; text-align: center; font-family: ui-monospace, "SF Mono", monospace; font-size: 11px; font-weight: 650; color: var(--ink); }
+  .tok.unit { background: transparent; padding: 0 1px; font-weight: 600; color: var(--ink-2); font-size: 11px; }
+  .sep { color: var(--muted); font-size: 11px; }
+
+  .seg {
+    display: inline-flex; background: var(--tint); border-radius: 8px; padding: 2px; height: 26px;
+  }
+  .seg button {
+    font-size: 11px; font-weight: 600; color: var(--ink-2);
+    background: transparent; border: 0; border-radius: 6px;
+    padding: 0 9px; cursor: pointer; white-space: nowrap; min-height: 22px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--seg-on-bg); box-shadow: 0 1px 2px var(--seg-on-shadow); }
+  .seg button[aria-pressed="true"][data-act="notify"] { color: var(--blue-ink); }
+  .seg button[aria-pressed="true"][data-act="freeze"] { color: var(--blue-ink); }
+  .seg button[aria-pressed="true"][data-act="kill"] { color: var(--red-ink); }
+
+  /* safety note */
+  .safety {
+    display: flex; align-items: center; gap: 7px;
+    margin: 2px 20px 4px; padding: 8px 10px;
+    border-top: 1px solid var(--line);
+    font-size: 10.5px; color: var(--muted); line-height: 1.4;
+  }
+  .safety svg { width: 13px; height: 13px; flex: 0 0 13px; color: var(--muted); }
+
+  /* preset library (revealed when Add preset clicked) */
+  .library {
+    display: none; margin-bottom: 10px; padding: 10px 12px;
+    background: rgba(10,132,255,.06); border: 1px dashed rgba(10,132,255,.3);
+    border-radius: 12px;
+  }
+  .library.open { display: block; }
+  .library h2 { font-size: 11px; font-weight: 650; color: var(--blue-ink); margin-bottom: 6px; }
+  .lib-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 0; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink);
+  }
+  .lib-row:first-of-type { border-top: 0; }
+  .lib-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lib-add {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 650; color: var(--blue-ink);
+    background: var(--seg-on-bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 8px; min-height: 24px; cursor: pointer;
+  }
+  .lib-add:hover { border-color: var(--blue); }
+  .lib-add:disabled { color: var(--muted); cursor: default; opacity: .7; }
+
+  /* General pane rows */
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 12px 13px; background: var(--card); border-radius: 12px; margin-bottom: 8px;
+    box-shadow: 0 1px 2px var(--card-shadow), 0 0 0 .5px var(--card-outline);
+  }
+  .set-row .st-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .set-row .st-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .select-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--gauge-bg);
+    font-size: 11.5px; font-weight: 600; color: var(--ink); cursor: pointer; white-space: nowrap;
+  }
+  .select-pill svg { width: 10px; height: 10px; color: var(--muted); }
+
+  /* About */
+  .about { padding: 4px 20px; }
+  .about-card {
+    background: var(--card); border-radius: 13px; padding: 18px; text-align: center;
+    box-shadow: 0 1px 2px var(--card-shadow), 0 0 0 .5px var(--card-outline);
+  }
+  .about-mark {
+    width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 10px;
+    background: linear-gradient(145deg, #0A84FF, #7C5CFC); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, "SF Mono", monospace; font-weight: 700; font-size: 15px;
+  }
+  .about-card h2 { font-size: 14px; font-weight: 650; color: var(--ink); }
+  .about-card .ver { font-family: ui-monospace, "SF Mono", monospace; font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .about-card p { font-size: 11.5px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 22px; transform: translate(-50%, 8px);
+    background: var(--toast-bg); color: var(--toast-ink);
+    font-size: 11.5px; padding: 8px 13px; border-radius: 10px;
+    opacity: 0; pointer-events: none; transition: 180ms ease;
+    white-space: nowrap; z-index: 20; box-shadow: 0 8px 24px var(--shadow-1);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast b { color: #FF8A80; }
+
+  .legend {
+    position: absolute; left: 20px; bottom: 18px;
+    font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--wall-ink); font-weight: 600;
+  }
+  .legend b { color: var(--wall-blue); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="desktop">
+  <div class="theme-switch" role="group" aria-label="Preview theme">
+    <button type="button" data-theme-btn="auto" class="on">Auto</button>
+    <button type="button" data-theme-btn="light">Light</button>
+    <button type="button" data-theme-btn="dark">Dark</button>
+  </div>
+
+  <div class="menubar">
+    <div class="left">
+      <svg class="apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.65c.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.73c1.24-.02 2.03-1.13 2.79-2.24.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.67zM14.1 5.89c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.78-.97 2.83 1.02.08 2.07-.52 2.71-1.29z"/></svg>
+      <span class="appname">Orchestrator</span>
+      <span>File</span><span>View</span><span>Rules</span>
+    </div>
+    <div class="right">
+      <span class="item active"><span class="status-dot"></span>84% · 21.4G</span>
+      <span>Mon Dec 15</span><span>14:32</span>
+    </div>
+  </div>
+
+  <div class="win" role="dialog" aria-label="Resource Orchestrator Settings">
+    <div class="titlebar">
+      <div class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+      <div class="title">Resource Orchestrator Settings</div>
+    </div>
+
+    <div class="win-body">
+      <!-- SIDEBAR -->
+      <nav class="side" aria-label="Settings sections">
+        <div class="grp-lbl">Automation</div>
+        <button type="button" class="nav-item on" data-pane="rules" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Rules <span class="nav-count">2</span>
+        </button>
+        <div class="grp-lbl">App</div>
+        <button type="button" class="nav-item" data-pane="general">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          General
+        </button>
+        <button type="button" class="nav-item" data-pane="about">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          About
+        </button>
+      </nav>
+
+      <!-- MAIN -->
+      <main class="main">
+        <!-- ============ RULES ============ -->
+        <section class="pane on" id="pane-rules" aria-label="Rules">
+          <div class="pane-head">
+            <div>
+              <h1>Rules</h1>
+              <p>Presets act automatically when a condition holds. They run top to bottom — first match wins.</p>
+            </div>
+            <button type="button" class="add-btn" id="addPresetBtn" aria-expanded="false" aria-controls="library">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add preset
+            </button>
+          </div>
+
+          <div class="scroll">
+            <div class="library" id="library" aria-label="Preset library">
+              <h2>Preset library</h2>
+              <div class="lib-row"><span>Kill apps not frontmost over 20% CPU for 10 min</span><button type="button" class="lib-add">Add</button></div>
+              <div class="lib-row"><span>Freeze any process over 90% CPU for 1 min</span><button type="button" class="lib-add">Add</button></div>
+              <div class="lib-row"><span>Notify when total RAM passes 90% for 5 min</span><button type="button" class="lib-add">Add</button></div>
+            </div>
+
+            <!-- Rule 1: armed, over threshold -->
+            <article class="rule-card armed" data-rule>
+              <div class="arm-rail" aria-hidden="true"><i></i></div>
+              <div class="r-top">
+                <span class="r-order" title="Drag to reorder — 1 runs first">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  <b>1</b>
+                </span>
+                <span class="r-icon claude" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>
+                </span>
+                <div class="r-headline">
+                  <div class="r-title">Pause runaway Claude agents</div>
+                  <div class="r-status">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span>Claude is 62.4% —</span>
+                    <span class="countdown">1m 42s of 3m over threshold</span>
+                  </div>
+                </div>
+                <div class="r-move" role="group" aria-label="Reorder rule">
+                  <button type="button" data-move="up" aria-label="Move rule up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+                  <button type="button" data-move="down" aria-label="Move rule down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                </div>
+                <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Enable Pause runaway Claude agents"></button>
+              </div>
+              <div class="builder">
+                <span class="lead">When</span>
+                <button type="button" class="tok">Claude group <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <span class="sep">exceeds</span>
+                <input class="tok num-input" value="50" inputmode="numeric" aria-label="CPU threshold percent">
+                <span class="tok unit">% CPU</span>
+                <span class="sep">for</span>
+                <input class="tok num-input" value="3" inputmode="numeric" aria-label="Duration minutes">
+                <span class="tok unit">min</span>
+              </div>
+              <div class="builder">
+                <span class="lead">Then</span>
+                <div class="seg" role="group" aria-label="Action">
+                  <button type="button" data-act="notify" aria-pressed="false">Notify</button>
+                  <button type="button" data-act="freeze" aria-pressed="true">Freeze</button>
+                  <button type="button" data-act="kill" aria-pressed="false">Kill</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Rule 2: armed, idle -->
+            <article class="rule-card armed" data-rule>
+              <div class="arm-rail" aria-hidden="true"><i style="height:6%"></i></div>
+              <div class="r-top">
+                <span class="r-order" title="Drag to reorder — 2 runs second">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  <b>2</b>
+                </span>
+                <span class="r-icon node" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                </span>
+                <div class="r-headline">
+                  <div class="r-title">Kill runaway node servers</div>
+                  <div class="r-status"><span class="live-dot" aria-hidden="true"></span><span>node is 1.9% — below threshold</span></div>
+                </div>
+                <div class="r-move" role="group" aria-label="Reorder rule">
+                  <button type="button" data-move="up" aria-label="Move rule up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+                  <button type="button" data-move="down" aria-label="Move rule down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                </div>
+                <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Enable Kill runaway node servers"></button>
+              </div>
+              <div class="builder">
+                <span class="lead">When</span>
+                <button type="button" class="tok">node group <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <span class="sep">exceeds</span>
+                <input class="tok num-input" value="70" inputmode="numeric" aria-label="CPU threshold percent">
+                <span class="tok unit">% CPU</span>
+                <span class="sep">for</span>
+                <input class="tok num-input" value="5" inputmode="numeric" aria-label="Duration minutes">
+                <span class="tok unit">min</span>
+              </div>
+              <div class="builder">
+                <span class="lead">Then</span>
+                <div class="seg" role="group" aria-label="Action">
+                  <button type="button" data-act="notify" aria-pressed="false">Notify</button>
+                  <button type="button" data-act="freeze" aria-pressed="false">Freeze</button>
+                  <button type="button" data-act="kill" aria-pressed="true">Kill</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Rule 3: off -->
+            <article class="rule-card off" data-rule>
+              <div class="arm-rail" aria-hidden="true"><i></i></div>
+              <div class="r-top">
+                <span class="r-order" title="Drag to reorder — 3 runs third">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  <b>3</b>
+                </span>
+                <span class="r-icon ram" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="10" rx="2"/><line x1="8" y1="11" x2="8" y2="13"/><line x1="12" y1="11" x2="12" y2="13"/><line x1="16" y1="11" x2="16" y2="13"/></svg>
+                </span>
+                <div class="r-headline">
+                  <div class="r-title">Flag memory hogs</div>
+                  <div class="r-status"><span class="live-dot" aria-hidden="true"></span><span>Off — no automatic action</span></div>
+                </div>
+                <div class="r-move" role="group" aria-label="Reorder rule">
+                  <button type="button" data-move="up" aria-label="Move rule up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+                  <button type="button" data-move="down" aria-label="Move rule down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                </div>
+                <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Enable Flag memory hogs"></button>
+              </div>
+              <div class="builder">
+                <span class="lead">When</span>
+                <button type="button" class="tok">Any process <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <span class="sep">exceeds</span>
+                <input class="tok num-input" value="4" inputmode="numeric" aria-label="Memory threshold gigabytes">
+                <span class="tok unit">GB RAM</span>
+                <span class="sep">for</span>
+                <input class="tok num-input" value="2" inputmode="numeric" aria-label="Duration minutes">
+                <span class="tok unit">min</span>
+              </div>
+              <div class="builder">
+                <span class="lead">Then</span>
+                <div class="seg" role="group" aria-label="Action">
+                  <button type="button" data-act="notify" aria-pressed="true">Notify</button>
+                  <button type="button" data-act="freeze" aria-pressed="false">Freeze</button>
+                  <button type="button" data-act="kill" aria-pressed="false">Kill</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Rule 4: off -->
+            <article class="rule-card off" data-rule>
+              <div class="arm-rail" aria-hidden="true"><i></i></div>
+              <div class="r-top">
+                <span class="r-order" title="Drag to reorder — 4 runs last">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  <b>4</b>
+                </span>
+                <span class="r-icon chrome" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+                <div class="r-headline">
+                  <div class="r-title">Kill idle browsers</div>
+                  <div class="r-status"><span class="live-dot" aria-hidden="true"></span><span>Off — no automatic action</span></div>
+                </div>
+                <div class="r-move" role="group" aria-label="Reorder rule">
+                  <button type="button" data-move="up" aria-label="Move rule up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+                  <button type="button" data-move="down" aria-label="Move rule down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                </div>
+                <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Enable Kill idle browsers"></button>
+              </div>
+              <div class="builder">
+                <span class="lead">When</span>
+                <button type="button" class="tok">Google Chrome <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <span class="sep">exceeds</span>
+                <input class="tok num-input" value="30" inputmode="numeric" aria-label="CPU threshold percent">
+                <span class="tok unit">% CPU</span>
+                <span class="sep">for</span>
+                <input class="tok num-input" value="10" inputmode="numeric" aria-label="Duration minutes">
+                <span class="tok unit">min</span>
+              </div>
+              <div class="builder">
+                <span class="lead">Then</span>
+                <div class="seg" role="group" aria-label="Action">
+                  <button type="button" data-act="notify" aria-pressed="false">Notify</button>
+                  <button type="button" data-act="freeze" aria-pressed="false">Freeze</button>
+                  <button type="button" data-act="kill" aria-pressed="true">Kill</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="safety">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            <span>Kill sends SIGTERM then SIGKILL after 2s. System processes, PID 1 and apps you mark protected are never targeted.</span>
+          </div>
+        </section>
+
+        <!-- ============ GENERAL ============ -->
+        <section class="pane" id="pane-general" aria-label="General">
+          <div class="pane-head">
+            <div>
+              <h1>General</h1>
+              <p>Startup, menu bar readout and sampling.</p>
+            </div>
+          </div>
+          <div class="scroll">
+            <div class="set-row">
+              <div>
+                <div class="st-title">Launch at login</div>
+                <div class="st-desc">Start watching as soon as you log in to this Mac.</div>
+              </div>
+              <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Launch at login"></button>
+            </div>
+            <div class="set-row">
+              <div>
+                <div class="st-title">Menu bar shows</div>
+                <div class="st-desc">What the icon label displays next to the dot.</div>
+              </div>
+              <button type="button" class="select-pill" id="mbReadout">CPU + RAM <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+            </div>
+            <div class="set-row">
+              <div>
+                <div class="st-title">Sample interval</div>
+                <div class="st-desc">How often process CPU and memory are read. 2s keeps the app under 1% CPU.</div>
+              </div>
+              <button type="button" class="select-pill" id="sampleIv">Every 2s <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+            </div>
+            <div class="set-row">
+              <div>
+                <div class="st-title">Pin opens a floating panel</div>
+                <div class="st-desc">Clicking Pin detaches the list into a movable window that stays open.</div>
+              </div>
+              <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Pin opens a floating panel"></button>
+            </div>
+            <div class="set-row">
+              <div>
+                <div class="st-title">Notify when a rule acts</div>
+                <div class="st-desc">Send a macOS notification each time a preset freezes or kills something.</div>
+              </div>
+              <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Notify when a rule acts"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ ABOUT ============ -->
+        <section class="pane" id="pane-about" aria-label="About">
+          <div class="pane-head">
+            <div>
+              <h1>About</h1>
+              <p>Resource Orchestrator for macOS.</p>
+            </div>
+          </div>
+          <div class="about">
+            <div class="about-card">
+              <div class="about-mark" aria-hidden="true">RO</div>
+              <h2>Resource Orchestrator</h2>
+              <div class="ver">Version 0.1.0 (1)</div>
+              <p>Native menu bar app. Watches CPU and memory, groups processes by parent-child tree, and acts on rules you arm.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="legend">Settings · <b>LENS</b> — rules, presets only</div>
+</div>
+
+<script>
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function showToast(msg) {
+    toast.innerHTML = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+  }
+
+  // Theme preview
+  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const t = btn.dataset.themeBtn;
+      if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', t);
+    });
+  });
+
+  // Sidebar panes
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      navItems.forEach(n => { n.classList.remove('on'); n.removeAttribute('aria-current'); });
+      item.classList.add('on');
+      item.setAttribute('aria-current', 'page');
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+      document.getElementById('pane-' + item.dataset.pane).classList.add('on');
+    });
+  });
+
+  // Switches
+  document.querySelectorAll('.switch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      const on = sw.getAttribute('aria-checked') === 'true';
+      sw.setAttribute('aria-checked', String(!on));
+      const card = sw.closest('[data-rule]');
+      if (card) {
+        card.classList.toggle('armed', !on);
+        card.classList.toggle('off', on);
+        const title = card.querySelector('.r-title').textContent;
+        showToast(on ? `Rule turned off` : `<b>${title}</b> armed`);
+      }
+    });
+  });
+
+  // Action segmented controls (one active per rule)
+  document.querySelectorAll('.seg').forEach(seg => {
+    const btns = seg.querySelectorAll('button');
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+    }));
+  });
+
+  // Add preset library
+  const addBtn = document.getElementById('addPresetBtn');
+  const library = document.getElementById('library');
+  addBtn.addEventListener('click', () => {
+    const open = library.classList.toggle('open');
+    addBtn.setAttribute('aria-expanded', String(open));
+  });
+  document.querySelectorAll('.lib-add').forEach(b => b.addEventListener('click', () => {
+    b.disabled = true;
+    b.textContent = 'Added';
+    showToast('Preset added to your rules');
+  }));
+
+  // ---------- Rule execution order ----------
+  const rulesContainer = document.querySelector('#pane-rules .scroll');
+  const getRules = () => Array.from(rulesContainer.querySelectorAll('[data-rule]'));
+
+  function renumberRules() {
+    const rules = getRules();
+    rules.forEach((card, i) => {
+      const order = card.querySelector('.r-order b');
+      if (order) order.textContent = String(i + 1);
+      const ord = card.querySelector('.r-order');
+      if (ord) ord.title = `Drag to reorder — ${i + 1} runs ${i === 0 ? 'first' : 'at position ' + (i + 1)}`;
+      const up = card.querySelector('[data-move="up"]');
+      const down = card.querySelector('[data-move="down"]');
+      if (up) up.disabled = i === 0;
+      if (down) down.disabled = i === rules.length - 1;
+    });
+  }
+
+  function moveRule(card, dir) {
+    const rules = getRules();
+    const idx = rules.indexOf(card);
+    const next = rules[idx + dir];
+    if (!next) return;
+    if (dir < 0) rulesContainer.insertBefore(card, next);
+    else rulesContainer.insertBefore(next, card);
+    renumberRules();
+    card.focus?.();
+    showToast(`Rule moved to position ${getRules().indexOf(card) + 1}`);
+  }
+
+  rulesContainer.querySelectorAll('[data-move]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const card = btn.closest('[data-rule]');
+      moveRule(card, btn.dataset.move === 'up' ? -1 : 1);
+    });
+  });
+
+  // Drag handle reorder (mouse) — only arms draggable while pressing the grip
+  let draggedCard = null;
+  getRules().forEach(card => {
+    const grip = card.querySelector('.r-order');
+    if (!grip) return;
+    grip.addEventListener('mousedown', () => { card.draggable = true; });
+    card.addEventListener('dragstart', (e) => {
+      draggedCard = card;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', 'rule');
+    });
+    card.addEventListener('dragend', () => {
+      card.draggable = false;
+      card.classList.remove('dragging');
+      rulesContainer.querySelectorAll('.drop-target').forEach(c => c.classList.remove('drop-target'));
+      if (draggedCard) {
+        renumberRules();
+        showToast(`Rule moved to position ${getRules().indexOf(draggedCard) + 1}`);
+      }
+      draggedCard = null;
+    });
+    card.addEventListener('dragover', (e) => {
+      if (!draggedCard || draggedCard === card) return;
+      e.preventDefault();
+      card.classList.add('drop-target');
+    });
+    card.addEventListener('dragleave', () => card.classList.remove('drop-target'));
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('drop-target');
+      if (!draggedCard || draggedCard === card) return;
+      const rect = card.getBoundingClientRect();
+      const after = e.clientY > rect.top + rect.height / 2;
+      rulesContainer.insertBefore(draggedCard, after ? card.nextSibling : card);
+      renumberRules();
+    });
+  });
+  renumberRules();
+</script>
+</body>
+</html>

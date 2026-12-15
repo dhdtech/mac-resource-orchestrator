@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo Concepts — Resource Orchestrator</title>
+<style>
+  :root {
+    --wall-1: #DCE6FF;
+    --wall-2: #E7DBFF;
+    --wall-3: #C9D3E4;
+    --wall-base: #DFE6F2;
+    --panel: rgba(250, 250, 252, .86);
+    --edge: rgba(255,255,255,.7);
+    --edge-outline: rgba(0,0,0,.08);
+    --shadow-1: rgba(20, 30, 60, .18);
+    --card: #FFFFFF;
+    --card-outline: rgba(20,30,60,.06);
+    --ink: #1C1C1E;
+    --ink-2: #48484A;
+    --muted: #636366;
+    --line: rgba(60,60,67,.14);
+    --tint: rgba(118,118,128,.08);
+    --seg-on-bg: #FFFFFF;
+    --seg-on-shadow: rgba(0,0,0,.12);
+    --wall-ink: #3A3A3E;
+    --wall-blue: #004FAD;
+    --focus: #0A6EDB;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --wall-1: #1E2A44;
+      --wall-2: #2A2144;
+      --wall-3: #10131A;
+      --wall-base: #12151C;
+      --panel: rgba(30, 31, 35, .84);
+      --edge: rgba(255,255,255,.12);
+      --edge-outline: rgba(0,0,0,.5);
+      --shadow-1: rgba(0,0,0,.55);
+      --card: #232428;
+      --card-outline: rgba(255,255,255,.07);
+      --ink: #F4F4F6;
+      --ink-2: #B8B8BE;
+      --muted: #A0A0A6;
+      --line: rgba(255,255,255,.1);
+      --tint: rgba(255,255,255,.08);
+      --seg-on-bg: #3A3B40;
+      --seg-on-shadow: rgba(0,0,0,.45);
+      --wall-ink: #B8B8BE;
+      --wall-blue: #7CB6FF;
+      --focus: #5FA8FF;
+    }
+  }
+  :root[data-theme="dark"] {
+    --wall-1: #1E2A44;
+    --wall-2: #2A2144;
+    --wall-3: #10131A;
+    --wall-base: #12151C;
+    --panel: rgba(30, 31, 35, .84);
+    --edge: rgba(255,255,255,.12);
+    --edge-outline: rgba(0,0,0,.5);
+    --shadow-1: rgba(0,0,0,.55);
+    --card: #232428;
+    --card-outline: rgba(255,255,255,.07);
+    --ink: #F4F4F6;
+    --ink-2: #B8B8BE;
+    --muted: #8A8A90;
+    --line: rgba(255,255,255,.1);
+    --tint: rgba(255,255,255,.08);
+    --seg-on-bg: #3A3B40;
+    --seg-on-shadow: rgba(0,0,0,.45);
+    --wall-ink: #B8B8BE;
+    --wall-blue: #7CB6FF;
+    --focus: #5FA8FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: #08090B; color: var(--ink);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    -webkit-font-smoothing: antialiased; padding: 24px;
+  }
+  .desktop {
+    position: relative; width: 960px; min-height: 700px;
+    border-radius: 18px; overflow: hidden; padding: 62px 26px 26px;
+    background:
+      radial-gradient(700px 420px at 80% 0%, var(--wall-1) 0%, transparent 65%),
+      radial-gradient(600px 420px at 0% 100%, var(--wall-2) 0%, transparent 60%),
+      linear-gradient(160deg, var(--wall-base) 0%, var(--wall-3) 100%);
+    box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 0 0 1px var(--line);
+  }
+  .theme-switch {
+    position: absolute; top: 18px; left: 20px; z-index: 5;
+    display: inline-flex; gap: 2px; padding: 3px;
+    background: var(--panel); border: 1px solid var(--edge); outline: 1px solid var(--edge-outline);
+    border-radius: 10px; backdrop-filter: blur(20px);
+  }
+  .theme-switch button {
+    font-family: inherit; font-size: 11px; font-weight: 600; color: var(--ink-2);
+    background: transparent; border: 0; padding: 6px 10px; min-height: 24px;
+    border-radius: 7px; cursor: pointer;
+  }
+  .theme-switch button.on { background: var(--seg-on-bg); color: var(--ink); box-shadow: 0 1px 3px var(--seg-on-shadow); }
+
+  .page-title {
+    position: absolute; top: 22px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--wall-ink);
+  }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card {
+    background: var(--panel); backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid var(--edge); outline: 1px solid var(--edge-outline);
+    border-radius: 18px; padding: 18px; box-shadow: 0 14px 34px var(--shadow-1);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .icon-wrap {
+    position: relative; width: 148px; height: 148px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .app-icon {
+    width: 128px; height: 128px;
+    filter: drop-shadow(0 12px 22px rgba(0,0,0,.28));
+  }
+  .name { font-size: 16px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+  .tagline { font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.45; min-height: 34px; }
+
+  .strip {
+    width: 100%; background: var(--card); border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(20,30,60,.06), 0 0 0 .5px var(--card-outline);
+    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .lockup { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .lockup svg { width: 28px; height: 28px; flex: 0 0 28px; }
+  .lockup .wm { font-size: 12.5px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+  .lockup .wm span { font-weight: 500; color: var(--muted); }
+
+  .mb-sample {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--tint); border-radius: 8px; padding: 6px 9px;
+    color: var(--ink); font-size: 11.5px; font-weight: 600;
+  }
+  .mb-sample svg { width: 18px; height: 18px; display: block; }
+  .mb-sample .status { font-family: ui-monospace, "SF Mono", monospace; font-size: 10px; color: var(--muted); }
+  .lbl {
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 8.5px;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  .legend {
+    margin-top: 18px; text-align: center;
+    font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--wall-ink); font-weight: 600;
+  }
+  .legend b { color: var(--wall-blue); }
+</style>
+</head>
+<body>
+<div class="desktop">
+  <div class="theme-switch" role="group" aria-label="Preview theme">
+    <button type="button" data-theme-btn="auto" class="on">Auto</button>
+    <button type="button" data-theme-btn="light">Light</button>
+    <button type="button" data-theme-btn="dark">Dark</button>
+  </div>
+  <div class="page-title">Three mascots · pick one</div>
+
+  <div class="grid">
+
+    <!-- ================= CONCEPT 1: QUACK DOWN ================= -->
+    <div class="card">
+      <div class="icon-wrap">
+        <svg class="app-icon" viewBox="0 0 120 120" role="img" aria-label="Quack Down app icon — hooded rubber duck executioner with an axe">
+          <defs>
+            <linearGradient id="gDuck" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFE8A8"/><stop offset="1" stop-color="#FFB347"/>
+            </linearGradient>
+            <linearGradient id="gBlade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#E6ECF4"/><stop offset="1" stop-color="#AAB6C6"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" rx="28" fill="url(#gDuck)"/>
+          <!-- axe behind -->
+          <g transform="rotate(22 96 52)">
+            <rect x="92" y="14" width="6" height="66" rx="3" fill="#8D5B33"/>
+            <path d="M98 14 C114 20 117 36 110 48 L98 42 Z" fill="url(#gBlade)"/>
+            <path d="M98 14 L98 42" stroke="#ffffff" stroke-width="1.5" opacity=".65"/>
+          </g>
+          <!-- body -->
+          <ellipse cx="52" cy="101" rx="33" ry="17" fill="#FFD43B"/>
+          <path d="M27 98 q25 -12 50 0 q-22 13 -50 0z" fill="#F2C022"/>
+          <!-- head -->
+          <circle cx="52" cy="60" r="30" fill="#FFD43B"/>
+          <!-- beak -->
+          <path d="M80 64 q14 -3 18 4 q-5 9 -18 8 q-4 -6 0 -12z" fill="#F97316"/>
+          <path d="M82 68 q10 -1 14 2" stroke="#C2410C" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <!-- executioner hood -->
+          <path d="M22 60 a30 30 0 0 1 60 0 l0 -6 q-30 -12 -60 0z" fill="#23252B"/>
+          <path d="M48 32 q4 -10 8 -11 l4 11z" fill="#23252B"/>
+          <!-- eye holes -->
+          <rect x="34" y="47" width="15" height="12" rx="6" fill="#FFFFFF"/>
+          <rect x="57" y="47" width="15" height="12" rx="6" fill="#FFFFFF"/>
+          <circle cx="43.5" cy="53.5" r="3.4" fill="#1F2937"/>
+          <circle cx="63.5" cy="53.5" r="3.4" fill="#1F2937"/>
+          <circle cx="44.6" cy="52.3" r="1" fill="#FFFFFF"/>
+          <circle cx="64.6" cy="52.3" r="1" fill="#FFFFFF"/>
+          <!-- sweat drop -->
+          <path d="M22 84 q4 6 0 9 q-4 -3 0 -9z" fill="#7DD3FC"/>
+        </svg>
+      </div>
+      <div class="name">Quack Down</div>
+      <div class="tagline">Rubber duck executioner. Polite quack first, axe two seconds later.</div>
+
+      <div class="strip">
+        <div class="lockup">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <rect width="120" height="120" rx="28" fill="#FFB347"/>
+            <circle cx="52" cy="62" r="30" fill="#FFD43B"/>
+            <path d="M22 62 a30 30 0 0 1 60 0 l0 -7 q-30 -11 -60 0z" fill="#23252B"/>
+            <rect x="34" y="49" width="15" height="11" rx="5.5" fill="#fff"/>
+            <rect x="57" y="49" width="15" height="11" rx="5.5" fill="#fff"/>
+            <circle cx="43.5" cy="54.5" r="3" fill="#1F2937"/>
+            <circle cx="63.5" cy="54.5" r="3" fill="#1F2937"/>
+            <path d="M80 65 q14 -3 18 4 q-5 9 -18 8 q-4 -6 0 -12z" fill="#F97316"/>
+          </svg>
+          <div class="wm">Resource <span>Orchestrator</span></div>
+        </div>
+      </div>
+      <div class="strip" style="justify-content:center">
+        <div class="lbl" style="margin-right:4px">Menu bar</div>
+        <div class="mb-sample">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M4 13.5C4 9 7 5.8 11.2 5.8c3.1 0 5.1 1.8 5.6 4.4l3 .8c1 .3 1 1.6 0 1.9l-3 .8c-.8 3.3-3.4 5.4-6.6 5.4C6.5 19.1 4 16.8 4 13.5zm4.2-3.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zm5.6 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z"/>
+          </svg>
+          <span class="status">84% · 21.4G</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= CONCEPT 2: THE BOUNCER ================= -->
+    <div class="card">
+      <div class="icon-wrap">
+        <svg class="app-icon" viewBox="0 0 120 120" role="img" aria-label="The Bouncer app icon — blue suited bouncer with sunglasses tossing a process cube out">
+          <defs>
+            <linearGradient id="gBounce" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#27324A"/><stop offset="1" stop-color="#0D1322"/>
+            </linearGradient>
+            <linearGradient id="gSuit" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" rx="28" fill="url(#gBounce)"/>
+          <!-- spotlight -->
+          <ellipse cx="54" cy="24" rx="34" ry="14" fill="#ffffff" opacity=".07"/>
+          <!-- body -->
+          <rect x="24" y="30" width="66" height="76" rx="27" fill="url(#gSuit)"/>
+          <!-- earpiece -->
+          <path d="M24 52 q-8 2 -6 14 q2 8 10 8" fill="none" stroke="#C7D2FE" stroke-width="3" stroke-linecap="round"/>
+          <!-- sunglasses -->
+          <rect x="33" y="47" width="21" height="16" rx="7.5" fill="#0B0D12"/>
+          <rect x="57" y="47" width="21" height="16" rx="7.5" fill="#0B0D12"/>
+          <rect x="52" y="51" width="7" height="3.5" rx="1.5" fill="#0B0D12"/>
+          <path d="M38 51.5 l5 5 M62 51.5 l5 5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+          <!-- smirk -->
+          <path d="M46 74 q10 6 20 0" fill="none" stroke="#1E1B4B" stroke-width="3" stroke-linecap="round"/>
+          <!-- bow tie -->
+          <path d="M52 84 l-10 -6 v12z" fill="#FF3B30"/>
+          <path d="M56 84 l10 -6 v12z" fill="#FF3B30"/>
+          <circle cx="54" cy="84" r="3.4" fill="#DC2626"/>
+          <!-- crossed arms band -->
+          <rect x="26" y="94" width="62" height="13" rx="6.5" fill="#3730A3"/>
+          <circle cx="84" cy="100.5" r="6.5" fill="#FBBF24"/>
+          <!-- ejected process cube -->
+          <g transform="rotate(16 102 34)">
+            <rect x="93" y="25" width="18" height="18" rx="5" fill="#F97316"/>
+            <rect x="97" y="29" width="5" height="5" rx="1.5" fill="#FDBA74"/>
+          </g>
+          <path d="M88 50 l7 5 M84 41 l9 2" stroke="#F97316" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+        </svg>
+      </div>
+      <div class="name">The Bouncer</div>
+      <div class="tagline">Dressed for the door. 39 Claudes? You're leaving.</div>
+
+      <div class="strip">
+        <div class="lockup">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <rect width="120" height="120" rx="28" fill="#161F33"/>
+            <rect x="24" y="30" width="66" height="76" rx="27" fill="#6366F1"/>
+            <rect x="33" y="47" width="21" height="16" rx="7.5" fill="#0B0D12"/>
+            <rect x="57" y="47" width="21" height="16" rx="7.5" fill="#0B0D12"/>
+            <rect x="52" y="51" width="7" height="3.5" rx="1.5" fill="#0B0D12"/>
+            <path d="M38 51.5 l5 5 M62 51.5 l5 5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+            <path d="M52 86 l-10 -6 v12z M56 86 l10 -6 v12z" fill="#FF3B30"/>
+            <circle cx="54" cy="86" r="3.4" fill="#DC2626"/>
+          </svg>
+          <div class="wm">Resource <span>Orchestrator</span></div>
+        </div>
+      </div>
+      <div class="strip" style="justify-content:center">
+        <div class="lbl" style="margin-right:4px">Menu bar</div>
+        <div class="mb-sample">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M2 8.5C2 7.7 2.7 7 3.5 7h6.2c.7 0 1.3.4 1.5 1.1l.2.9h1.2l.2-.9c.2-.7.8-1.1 1.5-1.1h6.2c.8 0 1.5.7 1.5 1.5v3c0 2.5-1.5 4-4.2 4-2 0-3.3-.9-3.9-2.5h-.8C12.5 14.6 11.2 15.5 9.2 15.5 6.5 15.5 5 14 5 11.5h-.7C3.6 11.5 3 11 3 10.3V9.8C2.4 9.6 2 9.1 2 8.5zm4 2.2c0 1.9.9 2.8 2.6 2.8 1.5 0 2.4-.9 2.4-2.8V11H6v-.3zm8 0v.3c0 1.9.9 2.8 2.4 2.8 1.7 0 2.6-.9 2.6-2.8V11h-5z"/>
+          </svg>
+          <span class="status">84% · 21.4G</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= CONCEPT 3: CAT HERDER ================= -->
+    <div class="card">
+      <div class="icon-wrap">
+        <svg class="app-icon" viewBox="0 0 120 120" role="img" aria-label="Cat Herder app icon — orange cat with a bell collar keeping a paw on a red kill button">
+          <defs>
+            <linearGradient id="gCat" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#D7F5EE"/><stop offset="1" stop-color="#8DDCCD"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" rx="28" fill="url(#gCat)"/>
+          <!-- herded process dots -->
+          <circle cx="98" cy="24" r="5" fill="#F97316"/>
+          <circle cx="106" cy="38" r="3.6" fill="#FDBA74"/>
+          <circle cx="88" cy="18" r="3" fill="#FDBA74"/>
+          <!-- ears -->
+          <path d="M29 50 L24 18 L52 34 Z" fill="#FB923C"/>
+          <path d="M91 50 L96 18 L68 34 Z" fill="#FB923C"/>
+          <path d="M33 44 L31 26 L46 35 Z" fill="#FED7AA"/>
+          <path d="M87 44 L89 26 L74 35 Z" fill="#FED7AA"/>
+          <!-- head -->
+          <ellipse cx="60" cy="68" rx="36" ry="31" fill="#FB923C"/>
+          <!-- stripes -->
+          <path d="M52 40 v9 M60 38 v11 M68 40 v9" stroke="#EA580C" stroke-width="3.4" stroke-linecap="round"/>
+          <!-- eyes: zen, eyes closed -->
+          <path d="M41 65 q7 -7 14 0" fill="none" stroke="#7C2D12" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M65 65 q7 -7 14 0" fill="none" stroke="#7C2D12" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- nose + mouth -->
+          <path d="M56.5 73 h7 l-3.5 4.5z" fill="#F472B6"/>
+          <path d="M60 77.5 q-4 6 -9.5 2.5 M60 77.5 q4 6 9.5 2.5" fill="none" stroke="#7C2D12" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- whiskers -->
+          <path d="M28 70 l10 2 M28 79 l10 -2 M92 70 l-10 2 M92 79 l-10 -2" stroke="#7C2D12" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+          <!-- collar + bell -->
+          <path d="M32 90 q28 15 56 0" fill="none" stroke="#0EA5E9" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="60" cy="102" r="7" fill="#FBBF24"/>
+          <circle cx="60" cy="102" r="2.2" fill="#B45309"/>
+          <!-- paw on red button -->
+          <circle cx="101" cy="103" r="10" fill="#EF4444"/>
+          <circle cx="97.5" cy="99.5" r="3" fill="#ffffff" opacity=".45"/>
+          <ellipse cx="101" cy="97" rx="8" ry="6" fill="#FB923C"/>
+          <path d="M96 96 v4 M101 95 v4 M106 96 v4" stroke="#EA580C" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">Cat Herder</div>
+      <div class="tagline">Herding 39 Claudes is easy. The red button is for the ones that scratch.</div>
+
+      <div class="strip">
+        <div class="lockup">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <rect width="120" height="120" rx="28" fill="#8DDCCD"/>
+            <path d="M29 50 L24 18 L52 34 Z M91 50 L96 18 L68 34 Z" fill="#FB923C"/>
+            <ellipse cx="60" cy="68" rx="36" ry="31" fill="#FB923C"/>
+            <path d="M41 65 q7 -7 14 0 M65 65 q7 -7 14 0" fill="none" stroke="#7C2D12" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M56.5 73 h7 l-3.5 4.5z" fill="#F472B6"/>
+            <path d="M32 90 q28 15 56 0" fill="none" stroke="#0EA5E9" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="60" cy="102" r="7" fill="#FBBF24"/>
+          </svg>
+          <div class="wm">Resource <span>Orchestrator</span></div>
+        </div>
+      </div>
+      <div class="strip" style="justify-content:center">
+        <div class="lbl" style="margin-right:4px">Menu bar</div>
+        <div class="mb-sample">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M4 4.5 7.8 7C9 6.4 10.4 6 12 6s3 .4 4.2 1L20 4.5l-1.2 5.3c.5.9.9 2 1 3.1.2 3.8-3 6.6-7.8 6.6s-8-2.8-7.8-6.6c.1-1.1.5-2.2 1-3.1L4 4.5zm5 7.2c-.8 0-1.4.7-1.4 1.5s.6 1.5 1.4 1.5 1.4-.7 1.4-1.5-.6-1.5-1.4-1.5zm6 0c-.8 0-1.4.7-1.4 1.5s.6 1.5 1.4 1.5 1.4-.7 1.4-1.5-.6-1.5-1.4-1.5z"/>
+          </svg>
+          <span class="status">84% · 21.4G</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="legend">Logo concepts · <b>LENS</b> — app icon · lockup · 18 px menu bar template</div>
+</div>
+
+<script>
+  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const t = btn.dataset.themeBtn;
+      if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', t);
+    });
+  });
+</script>
+</body>
+</html>

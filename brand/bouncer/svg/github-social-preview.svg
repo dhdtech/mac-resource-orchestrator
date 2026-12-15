@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <title>Resource Orchestrator — GitHub social preview</title>
+  <defs>
+    <linearGradient id="sbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#25314B"/><stop offset=".55" stop-color="#141C2F"/><stop offset="1" stop-color="#090D18"/>
+    </linearGradient>
+    <linearGradient id="ssuit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8B95FF"/><stop offset=".5" stop-color="#6366F1"/><stop offset="1" stop-color="#4338CA"/>
+    </linearGradient>
+    <radialGradient id="sspot" cx=".22" cy=".1" r=".8">
+      <stop offset="0" stop-color="#818CF8" stop-opacity=".35"/><stop offset="1" stop-color="#818CF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sspot2" cx=".9" cy=".9" r=".7">
+      <stop offset="0" stop-color="#F97316" stop-opacity=".18"/><stop offset="1" stop-color="#F97316" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="sclip"><rect x="84" y="146" width="348" height="348" rx="78"/></clipPath>
+  </defs>
+  <rect width="1280" height="640" fill="url(#sbg)"/>
+  <rect width="1280" height="640" fill="url(#sspot)"/>
+  <rect width="1280" height="640" fill="url(#sspot2)"/>
+  <g clip-path="url(#sclip)">
+    <rect x="84" y="146" width="348" height="348" fill="#0E1526"/>
+    <g transform="translate(84 146) scale(2.9)">
+      <ellipse cx="57" cy="110" rx="40" ry="5" fill="#000" opacity=".35"/>
+      <rect x="24" y="30" width="66" height="76" rx="27" fill="url(#ssuit)"/>
+      <rect x="31" y="36" width="52" height="26" rx="13" fill="#fff" opacity=".12"/>
+      <path d="M24 53 q-9 2 -7 15 q2 9 11 9" fill="none" stroke="#C7D2FE" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="32" y="47" width="22" height="16.5" rx="8" fill="#0B0D12"/>
+      <rect x="58" y="47" width="22" height="16.5" rx="8" fill="#0B0D12"/>
+      <rect x="52" y="51" width="8" height="3.6" rx="1.8" fill="#0B0D12"/>
+      <path d="M37.5 51.5 l5.5 5.5 M63.5 51.5 l5.5 5.5" stroke="#fff" stroke-width="2.1" stroke-linecap="round" opacity=".9"/>
+      <path d="M45 74 q11 6 22 0" fill="none" stroke="#1E1B4B" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M52 84 l-10.5 -6.5 v13z" fill="#FF5A4F"/>
+      <path d="M56 84 l10.5 -6.5 v13z" fill="#FF5A4F"/>
+      <circle cx="54" cy="84" r="3.6" fill="#B91C1C"/>
+      <rect x="25" y="93" width="64" height="14" rx="7" fill="#3730A3"/>
+      <circle cx="84.5" cy="100" r="7" fill="#FBBF24"/>
+      <g transform="rotate(16 102 34)">
+        <rect x="92" y="24" width="20" height="20" rx="5.5" fill="#F97316"/>
+        <rect x="96.5" y="28.5" width="5.5" height="5.5" rx="1.6" fill="#FDBA74"/>
+      </g>
+      <path d="M87 51 l8 5.5 M82.5 41.5 l9.5 2" stroke="#F97316" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+    </g>
+  </g>
+  <rect x="84" y="146" width="348" height="348" rx="78" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>
+
+  <text x="500" y="238" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="3.5" fill="#818CF8">MACOS MENU BAR APP</text>
+  <text x="496" y="326" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="700" letter-spacing="-2" fill="#F4F4F6">Resource Orchestrator</text>
+  <text x="500" y="404" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="500" fill="#B8B8BE">39 Claudes? They're leaving.</text>
+
+  <g font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="600">
+    <rect x="500" y="458" width="176" height="46" rx="23" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <text x="588" y="488" text-anchor="middle" fill="#E5E7EB">Process tree</text>
+    <rect x="690" y="458" width="190" height="46" rx="23" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <text x="785" y="488" text-anchor="middle" fill="#E5E7EB">Kill &amp; freeze</text>
+    <rect x="894" y="458" width="196" height="46" rx="23" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <text x="992" y="488" text-anchor="middle" fill="#E5E7EB">Auto rules</text>
+  </g>
+</svg>

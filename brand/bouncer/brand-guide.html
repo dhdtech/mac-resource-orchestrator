@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bouncer — Brand Kit</title>
+<style>
+  :root { --bg: #0B0F1A; --card: #141A28; --line: rgba(255,255,255,.08); --ink: #F4F4F6; --ink2: #B8B8BE; --muted: #8E8E93; --indigo: #818CF8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; background: var(--bg); color: var(--ink); padding: 32px; -webkit-font-smoothing: antialiased; }
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+  header img { width: 64px; height: 64px; border-radius: 15px; }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--indigo); margin: 26px 0 12px; }
+  .grid { display: grid; gap: 14px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+  .card img { max-width: 100%; height: auto; display: block; }
+  .cap { font-family: ui-monospace, "SF Mono", monospace; font-size: 10px; color: var(--muted); text-align: center; word-break: break-word; }
+  .light { background: #F2F3F7; }
+  .light .cap { color: #555; }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sw { border-radius: 10px; padding: 10px; width: 140px; height: 70px; display: flex; align-items: flex-end; font-family: ui-monospace, monospace; font-size: 10px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .tile { width: 56px; height: 56px; background: #eee; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+  .tile.dark { background: #1c1c1e; }
+  .mbrow { display: flex; gap: 18px; align-items: center; }
+  .mb { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; }
+  .mb.light { background: rgba(245,247,252,.85); color: #16171A; }
+  .mb.dark { background: rgba(28,30,36,.85); color: #F2F3F5; }
+  .mb img { width: 18px; height: 18px; }
+  .wordmark { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .wordmark span { font-weight: 450; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <img src="app-icon/icon-1024.png" alt="The Bouncer app icon">
+    <div>
+      <h1>Resource Orchestrator — The Bouncer</h1>
+      <p>Brand kit · “39 Claudes? They’re leaving.”</p>
+    </div>
+  </header>
+
+  <h2>App icon &amp; desktop icon</h2>
+  <div class="grid g4">
+    <div class="card"><img src="app-icon/icon-1024.png" style="width:128px;height:128px" alt="1024 app icon"><div class="cap">app-icon/icon-1024.png<br>(Dock / desktop via AppIcon.icns)</div></div>
+    <div class="card light"><img src="app-icon/icon-1024.png" style="width:128px;height:128px" alt="App icon on light"><div class="cap">on light surface</div></div>
+    <div class="card"><img src="app-icon/icon-1024.png" style="width:64px;height:64px" alt="App icon 64"><div class="cap">64 px</div></div>
+    <div class="card"><img src="app-icon/icon-1024.png" style="width:32px;height:32px" alt="App icon 32"><div class="cap">32 px (minimum)</div></div>
+  </div>
+
+  <h2>Menu bar glyph (18 pt @1x / @2x / @3x)</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="mbrow">
+        <div class="mb light"><img src="menubar/bouncer-template-18@1x.png" alt=""><span>84% · 21.4G</span></div>
+        <div class="mb dark"><img src="menubar/bouncer-template-18@1x.png" alt="" style="filter:invert(1)"><span>84% · 21.4G</span></div>
+        <div class="tile"><img src="menubar/bouncer-template-18@2x.png" alt="" style="width:36px;height:36px"></div>
+      </div>
+      <div class="cap">bouncer-template-18@1x.png — Render As: Template Image (auto light/dark tint)</div>
+    </div>
+    <div class="card">
+      <div class="mbrow">
+        <div class="mb light"><img src="menubar/bouncer-color-18@1x.png" alt=""><span>84% · 21.4G</span></div>
+        <div class="mb dark"><img src="menubar/bouncer-color-18@1x.png" alt=""><span>84% · 21.4G</span></div>
+        <div class="tile dark"><img src="menubar/bouncer-color-18@2x.png" alt="" style="width:36px;height:36px"></div>
+      </div>
+      <div class="cap">bouncer-color-18@1x.png — full-color variant</div>
+    </div>
+  </div>
+
+  <h2>Wordmark</h2>
+  <div class="grid g1">
+    <div class="card" style="padding:20px"><img src="lockup-horizontal.png" style="max-width:520px" alt="Resource Orchestrator lockup"></div>
+  </div>
+
+  <h2>GitHub</h2>
+  <div class="grid g3">
+    <div class="card"><img src="github/avatar-1024.png" style="width:160px;height:160px;border-radius:50%" alt="GitHub avatar circular"><div class="cap">github/avatar-1024.png<br>(circular crop safe)</div></div>
+    <div class="card" style="grid-column:span 2"><img src="github/social-preview-1280x640.png" alt="GitHub social preview"><div class="cap">github/social-preview-1280x640.png</div></div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card"><img src="github/readme-banner-1280x320.png" style="max-width:760px" alt="README banner"><div class="cap">github/readme-banner-1280x320.png</div></div>
+  </div>
+
+  <h2>Advertising</h2>
+  <div class="grid g3">
+    <div class="card"><img src="ads/square-1080x1080.png" style="width:100%" alt="Square ad"><div class="cap">ads/square-1080x1080.png</div></div>
+    <div class="card"><img src="ads/story-1080x1920.png" style="width:64%" alt="Story ad"><div class="cap">ads/story-1080x1920.png</div></div>
+    <div class="card"><img src="ads/wide-1200x628.png" style="width:100%" alt="Wide ad"><div class="cap">ads/wide-1200x628.png</div></div>
+  </div>
+
+  <h2>Palette</h2>
+  <div class="swatches">
+    <div class="sw" style="background:linear-gradient(145deg,#8B95FF,#4338CA)">#6366F1 Suit</div>
+    <div class="sw" style="background:#0A0F1C">#0A0F1C Ink navy</div>
+    <div class="sw" style="background:#FF5A4F">#FF5A4F Bow tie</div>
+    <div class="sw" style="background:#F97316">#F97316 Process orange</div>
+    <div class="sw" style="background:#FBBF24;color:#3b2a00;text-shadow:none">#FBBF24 Badge gold</div>
+    <div class="sw" style="background:#818CF8">#818CF8 Focus blue</div>
+  </div>
+</body>
+</html>

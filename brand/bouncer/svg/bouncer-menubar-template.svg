@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
+  <title>The Bouncer — macOS menu bar template glyph</title>
+  <!-- Monochrome template: render as black + alpha, let macOS tint it. -->
+  <g fill="#000000">
+    <rect x="2" y="7" width="8.8" height="6.6" rx="3.3"/>
+    <rect x="13.2" y="7" width="8.8" height="6.6" rx="3.3"/>
+    <rect x="9.6" y="8.7" width="4.8" height="1.9" rx=".95"/>
+    <path d="M3 15.1q3 1.9 6.2.2l-.5-1.4q-2.5 1.3-5.7-.2zM21 15.1q-3 1.9-6.2.2l.5-1.4q2.5 1.3 5.7-.2z" opacity=".55"/>
+  </g>
+</svg>
