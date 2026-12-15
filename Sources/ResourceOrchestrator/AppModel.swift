@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import AppKit
 import UserNotifications
 import OrchestratorCore
 
@@ -37,6 +38,7 @@ final class AppModel: ObservableObject {
     private var timer: Timer?
     private var toastTask: Task<Void, Never>?
     private var requestedNotifications = false
+    private var updater: UpdateScheduler?
 
     init() {
         rules = store.load()
@@ -64,6 +66,15 @@ final class AppModel: ObservableObject {
     }
 
     func start() {
+        if updater == nil {
+            let rawVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
+            let appVersion = Semver(rawVersion) ?? Semver("0.1.0")!
+            let scheduler = UpdateScheduler(appVersion: appVersion) {
+                DispatchQueue.main.async { NSApp.terminate(nil) }
+            }
+            scheduler.start()
+            updater = scheduler
+        }
         if timer == nil {
             refresh()
             requestNotificationsIfNeeded()
