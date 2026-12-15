@@ -6,8 +6,20 @@ public final class ProcessSampler {
     private var prevTime: TimeInterval?
     private let coreCount: Int = Int(ProcessInfo.processInfo.activeProcessorCount)
     private let totalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
+    private let timebaseNumer: UInt64
+    private let timebaseDenom: UInt64
 
-    public init() {}
+    public init() {
+        var tb = mach_timebase_info()
+        mach_timebase_info(&tb)
+        timebaseNumer = UInt64(tb.numer)
+        timebaseDenom = UInt64(tb.denom)
+    }
+
+    /// proc_pid_rusage returns CPU time in Mach absolute-time ticks, not nanoseconds.
+    private func ticksToSeconds(_ ticks: UInt64) -> Double {
+        Double(ticks) * Double(timebaseNumer) / Double(timebaseDenom) / 1e9
+    }
 
     public func sample() -> MachineSnapshot {
         let now = Date().timeIntervalSince1970
@@ -26,11 +38,11 @@ public final class ProcessSampler {
                     proc_pid_rusage(pid, RUSAGE_INFO_V4, rusagePtr)
                 }
             }
-            let cpuTimeNs = ru == 0 ? (usage.ri_user_time + usage.ri_system_time) : 0
-            let prev = prevCPU[pid] ?? cpuTimeNs
-            let delta = cpuTimeNs >= prev ? Double(cpuTimeNs - prev) : 0
-            let cpuPct = min(100, (delta / 1e9) / elapsed / Double(coreCount) * 100)
-            newCPU[pid] = cpuTimeNs
+            let cpuTimeTicks = ru == 0 ? (usage.ri_user_time + usage.ri_system_time) : 0
+            let prev = prevCPU[pid] ?? cpuTimeTicks
+            let deltaTicks = cpuTimeTicks >= prev ? (cpuTimeTicks - prev) : 0
+            let cpuPct = min(100, ticksToSeconds(deltaTicks) / elapsed / Double(coreCount) * 100)
+            newCPU[pid] = cpuTimeTicks
             let name = withUnsafeBytes(of: bsd.pbi_name) { raw -> String in
                 let bytes = raw.prefix { $0 != 0 }
                 let s = String(bytes: bytes, encoding: .utf8) ?? ""
@@ -79,8 +91,10 @@ public final class ProcessSampler {
             }
         }
         guard result == KERN_SUCCESS else { return 0 }
-        let usedPages = UInt64(stats.active_count + stats.wire_count + stats.compressor_page_count)
-        return Double(usedPages * UInt64(pageSize)) / 1_073_741_824
+        // Match DHDTech.io desktop: free = free + inactive pages; used = total - free.
+        let freeBytes = UInt64(stats.free_count + stats.inactive_count) * UInt64(pageSize)
+        let usedBytes = totalMemoryBytes > freeBytes ? (totalMemoryBytes - freeBytes) : 0
+        return Double(usedBytes) / 1_073_741_824
     }
 
     private func loadAverage() -> Double {
