@@ -31,7 +31,7 @@ kill, freeze or resume the aggressors in one click — or let ordered rules do i
 One command — downloads the latest release, installs it to Applications and opens it:
 
 ```bash
-URL=$(curl -sL https://api.github.com/repos/dhdtech/mac-resource-orchestrator/releases/latest | grep -o 'https://[^"]*arm64\.dmg' | head -1) && curl -L -o /tmp/RO.dmg "$URL" && MNT=$(hdiutil attach /tmp/RO.dmg -nobrowse | grep -o '/Volumes/.*' | head -1) && rm -rf "/Applications/Resource Orchestrator.app" && cp -R "$MNT/Resource Orchestrator.app" /Applications/ && hdiutil detach "$MNT" && open "/Applications/Resource Orchestrator.app"
+URL=$(curl -sL https://api.github.com/repos/dhdtech/mac-resource-orchestrator/releases/latest | grep -o 'https://[^"]*arm64\.dmg' | head -1) && curl -L -o /tmp/RO.dmg "$URL" && MNT=$(hdiutil attach /tmp/RO.dmg -nobrowse | grep -o '/Volumes/.*' | head -1) && pkill -x ResourceOrchestrator 2>/dev/null; rm -rf "/Applications/Resource Orchestrator.app" && cp -R "$MNT/Resource Orchestrator.app" /Applications/ && hdiutil detach "$MNT" && open "/Applications/Resource Orchestrator.app" && xattr -dr com.apple.quarantine "/Applications/Resource Orchestrator.app" 2>/dev/null
 ```
 
 Or manually: download the latest `.dmg` from [Releases](https://github.com/dhdtech/mac-resource-orchestrator/releases/latest), open it and drag **Resource Orchestrator** to Applications.
