@@ -23,30 +23,41 @@ public enum SortKey: String, CaseIterable {
 }
 
 public enum Grouping {
+    /// Groups processes by executable name so similar tasks (e.g. 39 claudes spawned by
+    /// different shells) appear in one group. Within a group the root is the member that is
+    /// an ancestor of other members when ancestry exists, otherwise the heaviest member.
     public static func groups(from samples: [ProcessSample]) -> [ProcessGroup] {
         let byPid = Dictionary(samples.map { ($0.pid, $0) }, uniquingKeysWith: { first, _ in first })
-        func root(of s: ProcessSample) -> Int32 {
+        func ancestors(of s: ProcessSample) -> [Int32] {
+            var out: [Int32] = []
             var cur = s
-            var seen = Set<Int32>()
-            while let parent = byPid[cur.ppid], !seen.contains(cur.pid) {
-                seen.insert(cur.pid)
+            var seen = Set<Int32>([cur.pid])
+            while let parent = byPid[cur.ppid], !seen.contains(parent.pid) {
+                seen.insert(parent.pid)
+                out.append(parent.pid)
                 cur = parent
             }
-            return cur.pid
+            return out
         }
-        var buckets: [Int32: (root: ProcessSample, members: [ProcessSample])] = [:]
+        var buckets: [String: [ProcessSample]] = [:]
         for s in samples {
-            let r = root(of: s)
-            if let existing = buckets[r] {
-                buckets[r] = (existing.root, existing.members + [s])
-            } else if let rootSample = byPid[r] {
-                buckets[r] = (rootSample, [s])
-            }
+            buckets[s.name, default: []].append(s)
         }
-        return buckets.values.map { entry in
-            let root = byPid[entry.root.pid] ?? entry.root
-            let kids = entry.members.filter { $0.pid != root.pid }
-            return ProcessGroup(id: root.pid, name: root.name, root: root, children: kids)
+        return buckets.values.map { members in
+            let memberPids = Set(members.map(\.pid))
+            // Pick the member that is an ancestor of the most other members.
+            var bestRoot = members[0]
+            var bestDescendants = -1
+            for m in members {
+                let count = ancestors(of: m).filter { memberPids.contains($0) }.count
+                if count > bestDescendants ||
+                    (count == bestDescendants && (m.cpuPercent > bestRoot.cpuPercent)) {
+                    bestDescendants = count
+                    bestRoot = m
+                }
+            }
+            let kids = members.filter { $0.pid != bestRoot.pid }
+            return ProcessGroup(id: bestRoot.pid, name: bestRoot.name, root: bestRoot, children: kids)
         }
     }
 

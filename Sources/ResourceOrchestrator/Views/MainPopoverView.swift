@@ -36,7 +36,7 @@ struct MainPopoverView: View {
                     .allowsHitTesting(false)
             }
         }
-        .frame(width: 424)
+        .frame(width: 848)
         .frame(minHeight: 620, alignment: .top)
         .background(.ultraThinMaterial)
         .background(Theme.panel)

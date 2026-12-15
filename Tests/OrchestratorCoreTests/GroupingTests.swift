@@ -22,9 +22,24 @@ private func p(_ pid: Int32, _ ppid: Int32, cpu: Double = 0, rss: UInt64 = 0, na
 }
 
 @Test func handlesParentCycleWithoutLooping() {
-    // A cycle must terminate; each cycle member lands in its own root bucket.
+    // A cycle must terminate; same-name members land in one bucket.
     let groups = Grouping.groups(from: [p(1, 2), p(2, 1)])
-    #expect(groups.count == 2)
+    #expect(groups.count == 1)
+    #expect(groups[0].allPIDs.sorted() == [1, 2])
+}
+
+@Test func groupsSameExecutableNameAcrossDifferentShells() {
+    let samples = [
+        p(300, 1, cpu: 3, rss: 100, name: "zsh"),
+        p(400, 1, cpu: 4, rss: 100, name: "zsh"),
+        p(301, 300, cpu: 10, rss: 500, name: "claude.exe"),
+        p(401, 400, cpu: 20, rss: 700, name: "claude.exe")
+    ]
+    let groups = Grouping.groups(from: samples)
+    let claude = groups.first { $0.name == "claude.exe" }!
+    #expect(claude.allPIDs.sorted() == [301, 401])
+    #expect(abs(claude.cpuPercent - 30) < 0.001)
+    #expect(claude.rssBytes == 1200)
 }
 
 @Test func sortsGroupsByCPUAndMemory() {

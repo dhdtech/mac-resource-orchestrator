@@ -18,7 +18,7 @@ struct ResourceOrchestratorApp: App {
             MainPopoverView(model: model)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 424, height: 620)
+        .defaultSize(width: 848, height: 620)
 
         Window("Settings", id: "settings") {
             SettingsView(model: model)

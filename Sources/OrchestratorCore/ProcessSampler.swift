@@ -66,11 +66,12 @@ public final class ProcessSampler {
     }
 
     private func currentPIDs() -> [Int32] {
-        let maxCount = 4096
+        let maxCount = 8192
         var pids = [pid_t](repeating: 0, count: maxCount)
-        let bytes = proc_listallpids(&pids, Int32(maxCount * MemoryLayout<pid_t>.size))
-        let count = Int(bytes) / MemoryLayout<pid_t>.size
-        return Array(pids.prefix(max(0, count))).filter { $0 > 0 }
+        // proc_listallpids returns the NUMBER of pids written, not bytes.
+        let count = proc_listallpids(&pids, Int32(maxCount * MemoryLayout<pid_t>.size))
+        guard count > 0 else { return [] }
+        return Array(pids.prefix(Int(count))).filter { $0 > 0 }
     }
 
     private func commName(_ bsd: proc_bsdinfo) -> String {
