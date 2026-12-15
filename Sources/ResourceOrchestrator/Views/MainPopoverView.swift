@@ -5,6 +5,7 @@ import OrchestratorCore
 @MainActor
 struct MainPopoverView: View {
     @ObservedObject var model: AppModel
+    @State private var containersSectionOpen = true
 
     private var memoryFraction: Double {
         guard model.snapshot.totalMemoryGB > 0 else { return 0 }
@@ -25,6 +26,7 @@ struct MainPopoverView: View {
                 header
                 controls
                 ruleStrip
+                containersSection
                 processList
                 footer
             }
@@ -265,6 +267,22 @@ struct MainPopoverView: View {
         return "\(seconds)s"
     }
 
+    // MARK: - Containers
+
+    @ViewBuilder
+    private var containersSection: some View {
+        if !model.containers.isEmpty {
+            ContainerSectionView(model: model, isOpen: $containersSectionOpen)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+        }
+    }
+
+    private var processListHeight: CGFloat {
+        guard !model.containers.isEmpty else { return 352 }
+        return max(120, 352 - (containersSectionOpen ? 186 : 38))
+    }
+
     // MARK: - Process list
 
     private var processList: some View {
@@ -285,7 +303,7 @@ struct MainPopoverView: View {
             .padding(.horizontal, 10)
             .padding(.bottom, 6)
         }
-        .frame(height: 352)
+        .frame(height: processListHeight)
         .clipped()
     }
 

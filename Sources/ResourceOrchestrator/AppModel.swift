@@ -13,6 +13,8 @@ final class AppModel: ObservableObject {
     @Published var sortKey: SortKey = .cpu
     @Published var expanded: Set<Int32> = []
     @Published var showAllChildren: Set<Int32> = []
+    @Published var containers: [ContainerSample] = []
+    @Published var expandedContainers: Set<String> = []
     @Published var toast: String?
     @Published var rules: [Rule] = RulesStore.defaults {
         didSet { store.save(rules) }
@@ -52,10 +54,12 @@ final class AppModel: ObservableObject {
     }
 
     private let sampler = ProcessSampler()
+    private let containerSampler = ContainerSampler()
     private let control = KillEscalation()
     private let engine = RulesEngine()
     private let store = RulesStore()
     private var timer: Timer?
+    private var containerTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
     private var requestedNotifications = false
     private var updater: UpdateScheduler?
@@ -102,6 +106,7 @@ final class AppModel: ObservableObject {
         } else {
             refresh()
         }
+        startContainerRefresh()
     }
 
     func setSampleInterval(_ seconds: Double) {
@@ -126,6 +131,50 @@ final class AppModel: ObservableObject {
                                         groups: Grouping.groups(from: snapshot.processes),
                                         now: Date().timeIntervalSince1970)
         for d in decisions { perform(d) }
+    }
+
+    // MARK: - Containers
+
+    private func startContainerRefresh() {
+        guard containerTask == nil else { return }
+        containerTask = Task.detached(priority: .utility) { [weak self] in
+            let sampler = ContainerSampler()
+            while !Task.isCancelled {
+                let result = await sampler.sampleResult()
+                if let result {
+                    await MainActor.run { [weak self] in
+                        self?.containers = result
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+        }
+    }
+
+    func refreshContainers() async {
+        let result = await containerSampler.sampleResult()
+        if let result { containers = result }
+    }
+
+    func toggleContainerPause(_ container: ContainerSample) {
+        let pausing = !container.isPaused
+        show(pausing ? "docker pause → \(container.name)" : "docker unpause → \(container.name)")
+        Task { [weak self] in
+            if pausing {
+                await ContainerActions.pause(container.id)
+            } else {
+                await ContainerActions.unpause(container.id)
+            }
+            await self?.refreshContainers()
+        }
+    }
+
+    func stopContainer(_ container: ContainerSample) {
+        show("docker kill → \(container.name)")
+        Task { [weak self] in
+            await ContainerActions.kill(container.id)
+            await self?.refreshContainers()
+        }
     }
 
     private func perform(_ d: RuleDecision) {
