@@ -22,9 +22,13 @@ struct AboutView: View {
         VStack(spacing: 0) {
             header
             ScrollView(.vertical) {
-                aboutCard
-                    .padding(.leading, 20)
-                    .padding(.trailing, 16)
+                VStack(spacing: 12) {
+                    aboutCard
+                    creditsCard
+                }
+                .padding(.leading, 20)
+                .padding(.trailing, 16)
+                .padding(.bottom, 16)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -80,6 +84,55 @@ struct AboutView: View {
         .shadow(color: Theme.cardShadow, radius: 1.5, x: 0, y: 1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Mac Resource Orchestrator, version \(version), build \(build). Native menu bar app.")
+    }
+
+    private var creditsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            creditRow("Developer") {
+                Link("dhdtech", destination: URL(string: "https://github.com/dhdtech/mac-resource-orchestrator")!)
+                    .accessibilityLabel("Developer: dhdtech on GitHub")
+            }
+            creditRow("License") {
+                Link("MIT License", destination: URL(string: "https://github.com/dhdtech/mac-resource-orchestrator/blob/main/LICENSE")!)
+                    .accessibilityLabel("License: MIT License")
+            }
+            creditRow("Credits") {
+                Link("Wrapped-paste repair logic ported from Despacer by Matt Senter (MIT License)",
+                     destination: URL(string: "https://github.com/MattSenter/despacer")!)
+                    .accessibilityLabel("Credits: wrapped-paste repair logic ported from Despacer by Matt Senter, MIT License")
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Theme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .stroke(Theme.cardOutline, lineWidth: 0.5)
+        )
+        .shadow(color: Theme.cardShadow, radius: 1.5, x: 0, y: 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Credits")
+    }
+
+    private func creditRow<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(label)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(Theme.muted)
+                .frame(width: 72, alignment: .leading)
+            content()
+                .font(.system(size: 11.5))
+                .foregroundColor(Theme.blueInk)
+                .multilineTextAlignment(.leading)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
     }
 
     private var mark: some View {

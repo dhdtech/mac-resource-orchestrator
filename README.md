@@ -119,6 +119,11 @@ Rules and settings live on disk so they survive the update; running processes ar
 - Design system (LENS tokens, typography, motion, row grid): [`docs/design-system.md`](docs/design-system.md)
 - Brand kit (The Bouncer): [`brand/bouncer/README.md`](brand/bouncer/README.md) · visual sheet: [`brand/bouncer/brand-guide.html`](brand/bouncer/brand-guide.html)
 
+## Credits
+
+The terminal-copy unwrap logic in [`Sources/OrchestratorCore/TerminalCopyRepair.swift`](Sources/OrchestratorCore/TerminalCopyRepair.swift)
+is ported from [Despacer](https://github.com/MattSenter/despacer) by Matt Senter, MIT License.
+
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT — see [`LICENSE`](LICENSE). © 2026 dhdtech. Source: <https://github.com/dhdtech/mac-resource-orchestrator>.
