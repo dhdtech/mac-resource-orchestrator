@@ -24,19 +24,47 @@ public struct ContainerInfo: Equatable {
     public let command: String
     public let isPaused: Bool
     public let startedAt: Date?
+    public let state: String
 
     public init(id: String, name: String, image: String, command: String,
-                isPaused: Bool = false, startedAt: Date? = nil) {
+                isPaused: Bool = false, startedAt: Date? = nil,
+                state: String = "") {
         self.id = id
         self.name = name
         self.image = image
         self.command = command
         self.isPaused = isPaused
         self.startedAt = startedAt
+        self.state = state
+    }
+}
+
+/// Metadata resolved by one batched `docker inspect` call across all containers.
+public struct ContainerInspectInfo: Equatable, Sendable {
+    public let id: String
+    public let imageID: String
+    public let state: String
+    public let startedAt: Date?
+    public let finishedAt: Date?
+    public let project: String?
+
+    public init(id: String, imageID: String, state: String,
+                startedAt: Date? = nil, finishedAt: Date? = nil,
+                project: String? = nil) {
+        self.id = id
+        self.imageID = imageID
+        self.state = state
+        self.startedAt = startedAt
+        self.finishedAt = finishedAt
+        self.project = project
     }
 }
 
 public enum ContainerParsing {
+    /// Single-line fields read by `docker inspect` for every container in one call.
+    public static let inspectFormat =
+        "{{.Id}}|{{.Image}}|{{.State.Status}}|{{.State.StartedAt}}|{{.State.FinishedAt}}|{{index .Config.Labels \"com.docker.compose.project\"}}"
+
     // MARK: - JSON line helpers
 
     private static func jsonObject(_ line: String) -> [String: Any]? {
@@ -199,7 +227,45 @@ public enum ContainerParsing {
             let startedAt = parseCreatedAt(string(obj["CreatedAt"]))
             result.append(ContainerInfo(id: id, name: name, image: image,
                                         command: command, isPaused: state == "paused",
-                                        startedAt: startedAt))
+                                        startedAt: startedAt, state: state))
+        }
+        return result
+    }
+
+    // MARK: - docker inspect
+
+    /// Parses Docker RFC3339 timestamps such as `2026-12-17T13:20:59.079112443Z`.
+    /// The zero timestamp (`0001-01-01T00:00:00Z`) and invalid input return nil.
+    public static func parseDockerTime(_ text: String) -> Date? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("0001-01-01") else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = iso.date(from: trimmed) { return date }
+        iso.formatOptions = [.withInternetDateTime]
+        if let date = iso.date(from: trimmed) { return date }
+        return nil
+    }
+
+    /// Parses the output of `docker inspect --format <inspectFormat> <ids...>`.
+    public static func parseInspect(_ output: String) -> [ContainerInspectInfo] {
+        var result: [ContainerInspectInfo] = []
+        for rawLine in output.split(whereSeparator: \.isNewline) {
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else { continue }
+            let parts = line.split(separator: "|", maxSplits: 5, omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            guard parts.count >= 6 else { continue }
+            let id = parts[0]
+            guard !id.isEmpty else { continue }
+            let projectRaw = parts[5]
+            let project = (projectRaw.isEmpty || projectRaw == "<no value>") ? nil : projectRaw
+            result.append(ContainerInspectInfo(id: id,
+                                               imageID: parts[1],
+                                               state: parts[2].lowercased(),
+                                               startedAt: parseDockerTime(parts[3]),
+                                               finishedAt: parseDockerTime(parts[4]),
+                                               project: project))
         }
         return result
     }
@@ -243,28 +309,66 @@ public enum ContainerParsing {
 
     // MARK: - Join
 
-    public static func join(stats: [ContainerStat], infos: [ContainerInfo]) -> [ContainerSample] {
+    public static func join(stats: [ContainerStat], infos: [ContainerInfo],
+                            inspects: [String: ContainerInspectInfo] = [:]) -> [ContainerSample] {
         var byID: [String: ContainerInfo] = [:]
         var byName: [String: ContainerInfo] = [:]
         for info in infos {
             if !info.id.isEmpty { byID[info.id] = info }
             if !info.name.isEmpty { byName[info.name] = info }
         }
-        let merged: [ContainerSample] = stats.map { stat in
-            let info = (!stat.id.isEmpty ? byID[stat.id] : nil) ?? byName[stat.name]
-            let id = stat.id.isEmpty ? (info?.id ?? stat.name) : stat.id
-            let name = stat.name.isEmpty ? (info?.name ?? stat.id) : stat.name
+        var statByID: [String: ContainerStat] = [:]
+        var statByName: [String: ContainerStat] = [:]
+        for stat in stats {
+            if !stat.id.isEmpty { statByID[stat.id] = stat }
+            if !stat.name.isEmpty { statByName[stat.name] = stat }
+        }
+        var usedInfoIDs = Set<String>()
+
+        func makeSample(id: String, name: String, info: ContainerInfo?,
+                        stat: ContainerStat?) -> ContainerSample {
+            let infoID = info?.id ?? ""
+            let inspect = inspects[id] ?? (infoID.isEmpty ? nil : inspects[infoID])
+            let rawState = (inspect?.state ?? info?.state ?? "").lowercased()
+            let isPaused = rawState == "paused" || (rawState.isEmpty && (info?.isPaused ?? false))
+            let startedAt = inspect?.startedAt ?? info?.startedAt
             return ContainerSample(id: id,
                                    name: name,
                                    image: info?.image ?? "",
                                    command: info?.command ?? "",
-                                   cpuPercent: stat.cpuPercent,
-                                   memBytes: stat.memBytes,
-                                   memLimitBytes: stat.memLimitBytes,
+                                   cpuPercent: stat?.cpuPercent ?? 0,
+                                   memBytes: stat?.memBytes ?? 0,
+                                   memLimitBytes: stat?.memLimitBytes ?? 0,
                                    processes: [],
-                                   isPaused: info?.isPaused ?? false,
-                                   startedAt: info?.startedAt)
+                                   isPaused: isPaused,
+                                   startedAt: startedAt,
+                                   finishedAt: inspect?.finishedAt,
+                                   state: rawState,
+                                   imageID: inspect?.imageID ?? "",
+                                   project: inspect?.project)
         }
-        return merged.sorted { $0.cpuPercent > $1.cpuPercent }
+
+        var merged: [ContainerSample] = []
+        merged.reserveCapacity(max(stats.count, infos.count))
+        // Containers with live stats (running/paused).
+        for stat in stats {
+            let info = (!stat.id.isEmpty ? byID[stat.id] : nil) ?? byName[stat.name]
+            let id = stat.id.isEmpty ? (info?.id ?? stat.name) : stat.id
+            let name = stat.name.isEmpty ? (info?.name ?? stat.id) : stat.name
+            if let infoID = info?.id, !infoID.isEmpty { usedInfoIDs.insert(infoID) }
+            merged.append(makeSample(id: id, name: name, info: info, stat: stat))
+        }
+        // Containers without stats (typically stopped), still listed via `docker ps -a`.
+        for info in infos where !usedInfoIDs.contains(info.id) {
+            if !info.id.isEmpty && statByID[info.id] != nil { continue }
+            if !info.name.isEmpty && statByName[info.name] != nil { continue }
+            let id = info.id.isEmpty ? info.name : info.id
+            let name = info.name.isEmpty ? info.id : info.name
+            merged.append(makeSample(id: id, name: name, info: info, stat: nil))
+        }
+        return merged.sorted {
+            if $0.cpuPercent != $1.cpuPercent { return $0.cpuPercent > $1.cpuPercent }
+            return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
     }
 }

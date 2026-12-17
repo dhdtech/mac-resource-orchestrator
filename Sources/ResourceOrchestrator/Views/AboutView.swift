@@ -2,6 +2,15 @@ import SwiftUI
 
 @MainActor
 struct AboutView: View {
+    @ObservedObject var model: AppModel
+
+    private static let checkDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
     private var version: String {
         if let value = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
            !value.isEmpty {
@@ -55,20 +64,21 @@ struct AboutView: View {
     private var aboutCard: some View {
         VStack(spacing: 0) {
             mark
-                .padding(.bottom, 10)
+                .padding(.bottom, 8)
             Text("Mac Resource Orchestrator")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(Theme.ink)
-            Text("Version \(version) (\(build))")
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundColor(Theme.muted)
-                .padding(.top, 3)
-            Text("Native menu bar app. Watches CPU and memory, groups processes by parent-child tree, and acts on rules you arm.")
+            Text("Fast, reliable and intelligent resource manager.")
                 .font(.system(size: 11.5))
                 .foregroundColor(Theme.muted)
                 .multilineTextAlignment(.center)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 3)
+            Text(versionAndCheckLine)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(Theme.muted)
+                .accessibilityLabel("Version \(version), build \(build). \(lastCheckText)")
+                .padding(.top, 8)
+            updateSection
                 .padding(.top, 10)
         }
         .padding(18)
@@ -82,15 +92,95 @@ struct AboutView: View {
                 .stroke(Theme.cardOutline, lineWidth: 0.5)
         )
         .shadow(color: Theme.cardShadow, radius: 1.5, x: 0, y: 1)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Mac Resource Orchestrator, version \(version), build \(build). Native menu bar app.")
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Mac Resource Orchestrator, version \(version), build \(build). Fast, reliable and intelligent resource manager.")
+    }
+
+    private var updateSection: some View {
+        VStack(spacing: 8) {
+            Button {
+                model.checkForUpdates()
+            } label: {
+                HStack(spacing: 6) {
+                    if isChecking {
+                        ProgressView()
+                            .controlSize(.small)
+                            .scaleEffect(0.7)
+                    }
+                    Text(buttonTitle)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(Theme.ink)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.tint)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(Theme.line, lineWidth: 0.5)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isChecking)
+            .opacity(isChecking ? 0.7 : 1)
+            .accessibilityLabel(buttonTitle)
+            .accessibilityHint(isChecking ? "Update check in progress" : "Checks for a newer version and installs it")
+            if let statusText {
+                Text(statusText)
+                    .font(.system(size: 11, weight: isFailed ? .semibold : .regular))
+                    .foregroundColor(isFailed ? Theme.redInk : Theme.muted)
+                    .accessibilityLabel(statusText)
+            }
+        }
+    }
+
+    private var lastCheckText: String {
+        if let date = model.lastUpdateCheck {
+            return "Last checked \(Self.checkDateFormatter.string(from: date))"
+        }
+        return "Last checked never"
+    }
+
+    private var versionAndCheckLine: String {
+        "v\(version) · \(lastCheckText)"
+    }
+
+    private var isFailed: Bool {
+        model.updateCheckState == .failed
+    }
+
+    private var isChecking: Bool {
+        model.updateCheckState == .checking || model.updateCheckState == .installing
+    }
+
+    private var buttonTitle: String {
+        switch model.updateCheckState {
+        case .checking: return "Checking…"
+        case .installing: return "Installing…"
+        default: return "Check for Updates"
+        }
+    }
+
+    private var statusText: String? {
+        switch model.updateCheckState {
+        case .upToDate: return "Up to date"
+        case .failed: return "Update check failed"
+        default: return nil
+        }
     }
 
     private var creditsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             creditRow("Developer") {
-                Link("dhdtech", destination: URL(string: "https://github.com/dhdtech/mac-resource-orchestrator")!)
-                    .accessibilityLabel("Developer: dhdtech on GitHub")
+                Link("DHDTech.io LLC", destination: URL(string: "https://dhdtech.io")!)
+                    .accessibilityLabel("Developer: DHDTech.io LLC")
+            }
+            creditRow("Contact") {
+                Link("support@dhdtech.io", destination: URL(string: "mailto:support@dhdtech.io")!)
+                    .accessibilityLabel("Contact: support@dhdtech.io")
             }
             creditRow("License") {
                 Link("MIT License", destination: URL(string: "https://github.com/dhdtech/mac-resource-orchestrator/blob/main/LICENSE")!)

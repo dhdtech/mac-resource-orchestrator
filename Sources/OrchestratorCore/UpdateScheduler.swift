@@ -1,5 +1,13 @@
 import Foundation
 
+public enum UpdateCheckState: Equatable, Sendable {
+    case idle
+    case checking
+    case upToDate
+    case installing
+    case failed
+}
+
 public final class UpdateScheduler {
     public typealias Fetcher = () async throws -> ReleaseInfo?
     public typealias Downloader = (_ url: URL) async throws -> URL
@@ -17,6 +25,11 @@ public final class UpdateScheduler {
     private var timer: Timer?
     private let lock = NSLock()
     private var checking = false
+
+    /// Called whenever a check changes phase. May arrive off the main thread.
+    public var onStateChange: ((UpdateCheckState) -> Void)?
+    /// Called once when a check attempt finishes, with the timestamp it completed.
+    public var onCheckFinished: ((Date) -> Void)?
 
     public init(
         appVersion: Semver,
@@ -65,15 +78,23 @@ public final class UpdateScheduler {
 
     public func checkOnce() async {
         guard beginCheck() else { return }
+        onStateChange?(.checking)
         defer { endCheck() }
+        let state = await performCheck()
+        onCheckFinished?(now())
+        onStateChange?(state)
+    }
+
+    private func performCheck() async -> UpdateCheckState {
         do {
-            guard let release = try await fetcher() else { return }
-            guard UpdateVerifier.isNewer(current: appVersion, remote: release.version) else { return }
+            guard let release = try await fetcher() else { return .upToDate }
+            guard UpdateVerifier.isNewer(current: appVersion, remote: release.version) else { return .upToDate }
             let expected = release.sha256.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             guard !expected.isEmpty else {
                 log("update v\(release.version): missing sha256 in feed")
-                return
+                return .failed
             }
+            onStateChange?(.installing)
             let dmg = try await downloader(release.dmgURL)
             let actual: String
             do {
@@ -81,24 +102,27 @@ public final class UpdateScheduler {
             } catch {
                 log("update v\(release.version): cannot hash download — \(error.localizedDescription)")
                 try? FileManager.default.removeItem(at: dmg)
-                return
+                return .failed
             }
             guard actual == expected else {
                 log("update v\(release.version): sha256 mismatch")
                 try? FileManager.default.removeItem(at: dmg)
-                return
+                return .failed
             }
             let result = await installer(dmg, expected, release.version.description)
             switch result {
             case .success:
                 log("update v\(release.version): verified, quitting to relaunch")
                 onReadyToQuit()
+                return .installing
             case .failure(let error):
                 log("update v\(release.version): install failed — \(error.reason)")
                 try? FileManager.default.removeItem(at: dmg)
+                return .failed
             }
         } catch {
             log("update check failed: \(error.localizedDescription)")
+            return .failed
         }
     }
 

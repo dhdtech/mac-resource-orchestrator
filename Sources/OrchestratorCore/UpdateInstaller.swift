@@ -339,13 +339,17 @@ public struct UpdateInstaller {
         }
         let runningTeam = await teamIdentifier(ofApp: target)
         let candidateTeam = await teamIdentifier(ofApp: sourceApp)
-        guard let rt = runningTeam, let ct = candidateTeam else {
-            await detach()
-            return failure("team-id-unreadable: running=\(runningTeam ?? "(none)") candidate=\(candidateTeam ?? "(none)")")
-        }
-        guard rt == ct else {
-            await detach()
-            return failure("team-id-mismatch: running=\(rt) candidate=\(ct)")
+        if let rt = runningTeam {
+            guard let ct = candidateTeam else {
+                await detach()
+                return failure("team-id-unreadable: running=\(rt) candidate=(none)")
+            }
+            guard rt == ct else {
+                await detach()
+                return failure("team-id-mismatch: running=\(rt) candidate=\(ct)")
+            }
+        } else {
+            log("update v\(version): running app is ad-hoc signed; skipping team-id match")
         }
         let runningID = UpdateVerifier.bundleIdentifier(atAppRoot: target)
         let candidateID = UpdateVerifier.bundleIdentifier(atAppRoot: sourceApp)

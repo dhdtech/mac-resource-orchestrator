@@ -13,9 +13,18 @@ enum ContainerFormat {
         return String(format: "%.0f KB", Double(bytes) / 1_024)
     }
 
+    /// Compact elapsed-time label: "up 2h 15m" while running, "exited 5m ago"
+    /// once stopped (or "started X ago" when no finish timestamp is known).
     static func uptime(_ container: ContainerSample, now: Date = Date()) -> String? {
+        if container.isRunning {
+            guard let interval = container.uptime(at: now) else { return nil }
+            return "up \(DurationFormat.short(interval))"
+        }
+        if let stopped = container.stoppedFor(at: now) {
+            return "exited \(DurationFormat.short(stopped)) ago"
+        }
         guard let interval = container.uptime(at: now) else { return nil }
-        return "up \(DurationFormat.short(interval))"
+        return "started \(DurationFormat.short(interval)) ago"
     }
 }
 
@@ -63,20 +72,20 @@ struct ContainerSectionView: View {
     @Binding var isOpen: Bool
 
     private var count: Int { model.containers.count }
+    private var runningCount: Int { model.containers.filter(\.isRunning).count }
 
     var body: some View {
         VStack(spacing: 6) {
             header
             if isOpen {
+                RowSortControl(model: model)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
                 ScrollView(.vertical) {
-                    VStack(spacing: 6) {
-                        ForEach(model.containers) { container in
-                            ContainerRowView(model: model, container: container)
-                        }
-                    }
-                    .padding(.bottom, 2)
+                    ContainerGroupsListView(model: model, containers: model.containers)
+                        .padding(.bottom, 2)
                 }
-                .frame(maxHeight: 142)
+                .frame(maxHeight: 196)
                 .clipped()
             }
         }
@@ -100,7 +109,9 @@ struct ContainerSectionView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.ink)
                 Spacer(minLength: 4)
-                Text("Docker · \(count) running")
+                Text(runningCount == count
+                     ? "Docker · \(runningCount) running"
+                     : "Docker · \(runningCount) running · \(count) total")
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundColor(Theme.muted)
                     .monospacedDigit()
@@ -109,8 +120,183 @@ struct ContainerSectionView: View {
         }
         .buttonStyle(.plain)
         .help(isOpen ? "Hide containers" : "Show containers")
-        .accessibilityLabel("Containers, \(count) running")
+        .accessibilityLabel("Containers, \(runningCount) running, \(count) total")
         .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+    }
+}
+
+/// Grouped container list used both in the standalone Containers section and
+/// inside the expanded Docker runtime process group.
+struct ContainerGroupsListView: View {
+    @ObservedObject var model: AppModel
+    let containers: [ContainerSample]
+    @State private var pendingProjectKill: String?
+
+    private var groups: [ContainerGroup] {
+        ContainerGrouping.groups(from: containers,
+                                 sortedBy: model.sortKey,
+                                 ascending: model.sortAscending)
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(groups) { group in
+                ContainerProjectCardView(model: model, group: group) { project in
+                    pendingProjectKill = project
+                }
+            }
+        }
+        .alert("Kill project \(pendingProjectKill ?? "")?",
+               isPresented: Binding(
+                   get: { pendingProjectKill != nil },
+                   set: { if !$0 { pendingProjectKill = nil } }
+               )) {
+            Button("Cancel", role: .cancel) {
+                pendingProjectKill = nil
+            }
+            Button("Kill Project", role: .destructive) {
+                if let project = pendingProjectKill {
+                    model.killProject(project)
+                }
+                pendingProjectKill = nil
+            }
+        } message: {
+            Text("Stops and removes all containers in this project, its networks and named volumes, and images used only by this project. Images shared with other containers are kept.")
+        }
+    }
+}
+
+struct ContainerProjectCardView: View {
+    @ObservedObject var model: AppModel
+    let group: ContainerGroup
+    let onRequestKill: (String) -> Void
+
+    @State private var hoveringHeader = false
+
+    private var isExpanded: Bool {
+        model.expandedContainerProjects.contains(group.id)
+    }
+
+    private var isPruning: Bool {
+        guard let project = group.project else { return false }
+        return model.pruningProjects.contains(project)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if isExpanded {
+                ForEach(group.containers) { container in
+                    ContainerRowView(model: model, container: container, embedded: true)
+                }
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Theme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .stroke(Theme.line.opacity(0.5), lineWidth: 0.5)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .shadow(color: Color.black.opacity(0.07), radius: 1.5, x: 0, y: 1)
+    }
+
+    private var header: some View {
+        HStack(spacing: RowMetrics.gap) {
+            Button {
+                model.toggleContainerProject(group)
+            } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundColor(Theme.muted)
+                        .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                        .animation(.easeInOut(duration: 0.14), value: isExpanded)
+                        .fixedSize()
+                    Image(systemName: group.isUngrouped ? "shippingbox" : "folder.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(group.isUngrouped ? Theme.muted : Theme.blueInk)
+                        .frame(width: 16, height: 16)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 5) {
+                            Text(group.title)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(group.isUngrouped ? Theme.muted : Theme.ink)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Text("\(group.containers.count)")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundColor(Theme.ink2)
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                        .fill(Theme.tint)
+                                )
+                                .fixedSize()
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .help(isExpanded ? "Collapse \(group.title)" : "Expand \(group.title)")
+            .accessibilityLabel("\(group.title), \(group.containers.count) containers, \(RowFormat.oneDecimal(group.cpuPercent))% CPU, \(RowFormat.gb(group.memGB)) GB RAM, \(group.elapsed().map { DurationFormat.short($0) } ?? "unknown") oldest")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+
+            StatCell(label: "CPU",
+                     value: RowFormat.oneDecimal(group.cpuPercent),
+                     unit: "%",
+                     valueColor: cpuStatColor(group.cpuPercent),
+                     weight: .semibold,
+                     width: RowMetrics.cpuWidth,
+                     fontSize: 12)
+            StatCell(label: "RAM",
+                     value: RowFormat.gb(group.memGB),
+                     unit: "GB",
+                     valueColor: Theme.ramStat,
+                     weight: .medium,
+                     width: RowMetrics.ramWidth,
+                     fontSize: 12)
+            StatCell(label: "TIME",
+                     value: group.elapsed().map { DurationFormat.short($0) } ?? "—",
+                     unit: "",
+                     valueColor: Theme.ink2,
+                     weight: .medium,
+                     width: RowMetrics.timeWidth,
+                     fontSize: 11.5)
+
+            HStack(spacing: 4) {
+                if let project = group.project {
+                    if isPruning {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(width: 26, height: 26)
+                            .help("Pruning project \(project)…")
+                            .accessibilityLabel("Pruning project \(project)")
+                    } else {
+                        RowIconButton(systemName: "trash",
+                                      baseColor: Theme.red,
+                                      hoverColor: Theme.redInk,
+                                      hoverBackground: Theme.red.opacity(0.12),
+                                      accessibilityLabel: "Kill project \(project)",
+                                      action: { onRequestKill(project) },
+                                      tooltip: "Kill project (containers, networks, volumes, exclusive images)")
+                    }
+                }
+            }
+            .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
+        }
+        .padding(.vertical, 8)
+        .padding(.leading, 11)
+        .padding(.trailing, 10)
+        .background(hoveringHeader ? Theme.tint : Color.clear)
+        .onHover { hoveringHeader = $0 }
     }
 }
 
@@ -179,8 +365,7 @@ struct ContainerRowView: View {
                             .foregroundColor(Theme.ink)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                        if let interval = container.uptime(at: Date()),
-                           UptimeStyle.isLongRunning(interval) {
+                        if container.isRunning, let interval = container.uptime(at: Date()) {
                             UptimeBadge(interval: interval)
                         }
                         if container.isPaused {
@@ -188,6 +373,12 @@ struct ContainerRowView: View {
                                 .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
                                 .kerning(0.4)
                                 .foregroundColor(Theme.blueInk)
+                                .fixedSize()
+                        } else if !container.isRunning {
+                            Text("STOPPED")
+                                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                                .kerning(0.4)
+                                .foregroundColor(Theme.muted)
                                 .fixedSize()
                         }
                         if isExpandable {
@@ -213,7 +404,7 @@ struct ContainerRowView: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(container.name), \(RowFormat.oneDecimal(container.cpuPercent))% CPU, \(RowFormat.gb(container.memGB)) GB RAM\(container.isPaused ? ", paused" : "")")
+                .accessibilityLabel("\(container.name), \(RowFormat.oneDecimal(container.cpuPercent))% CPU, \(RowFormat.gb(container.memGB)) GB RAM\(container.isPaused ? ", paused" : (!container.isRunning ? ", stopped" : ""))")
                 if isExpandable {
                     Button {
                         toggleExpanded()
@@ -249,6 +440,13 @@ struct ContainerRowView: View {
                      weight: .medium,
                      width: RowMetrics.ramWidth,
                      fontSize: 12)
+            StatCell(label: "TIME",
+                     value: container.elapsed().map { DurationFormat.short($0) } ?? "—",
+                     unit: "",
+                     valueColor: Theme.ink2,
+                     weight: .medium,
+                     width: RowMetrics.timeWidth,
+                     fontSize: 11.5)
 
             HStack(spacing: 4) {
                 RowIconButton(systemName: "doc.on.doc",
@@ -260,16 +458,20 @@ struct ContainerRowView: View {
                                   model.copyToClipboard(container.command, toast: "Copied command")
                               })
                 RowIconButton(systemName: container.isPaused ? "play.fill" : "pause.fill",
-                              baseColor: container.isPaused ? Theme.blue : Theme.muted,
-                              hoverColor: Theme.blue,
-                              hoverBackground: Theme.blue.opacity(0.1),
+                              baseColor: Theme.cpuStat,
+                              hoverColor: Theme.cpuStat,
+                              hoverBackground: Theme.cpuStat.opacity(0.12),
                               accessibilityLabel: container.isPaused
                                 ? "Resume container \(container.name)"
                                 : "Pause container \(container.name)",
                               action: { model.toggleContainerPause(container) })
-                ContainerStopButton(accessibilityLabel: "Stop container \(container.name)") {
-                    model.stopContainer(container)
-                }
+                RowIconButton(systemName: "xmark",
+                              baseColor: Theme.red,
+                              hoverColor: Theme.redInk,
+                              hoverBackground: Theme.red.opacity(0.12),
+                              accessibilityLabel: "Stop container \(container.name)",
+                              action: { model.stopContainer(container) },
+                              tooltip: "Stop container (docker kill)")
             }
             .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
         }
@@ -296,33 +498,6 @@ struct ContainerRowView: View {
         } else {
             model.expandedContainers.insert(container.id)
         }
-    }
-}
-
-struct ContainerStopButton: View {
-    let accessibilityLabel: String
-    let action: () -> Void
-
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Text("Stop")
-                .font(.system(size: 10, weight: .semibold))
-                .lineLimit(1)
-                .foregroundColor(hovering ? Theme.redInk : Theme.ink2)
-                .padding(.horizontal, 8)
-                .frame(height: 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(hovering ? Theme.red.opacity(0.12) : Theme.tint)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help("Stop container (docker kill)")
-        .accessibilityLabel(accessibilityLabel)
     }
 }
 

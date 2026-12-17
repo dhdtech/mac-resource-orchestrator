@@ -105,25 +105,56 @@ public final class ContainerSampler: @unchecked Sendable {
         }.value
     }
 
+    /// A failed `docker stats` run must fail the whole sample whenever any container is
+    /// running; it is tolerated only when `ps -a` reports zero running containers.
+    static func statsFailureMustFailSample(infos: [ContainerInfo]) -> Bool {
+        infos.contains { info in
+            switch info.state {
+            case "running", "paused", "restarting", "": return true
+            default: return false
+            }
+        }
+    }
+
     private func sampleBlocking() -> [ContainerSample]? {
-        guard let statsRun = DockerProcess.run(
-            ["stats", "--no-stream", "--no-trunc", "--format", "{{json .}}"], timeout: 3),
-            statsRun.status == 0 else { return nil }
+        // Stats only cover live containers; ps -a covers stopped ones too.
+        let statsRun = DockerProcess.run(
+            ["stats", "--no-stream", "--no-trunc", "--format", "{{json .}}"], timeout: 10)
         guard let psRun = DockerProcess.run(
-            ["ps", "--no-trunc", "--format", "{{json .}}"], timeout: 3),
+            ["ps", "-a", "--no-trunc", "--format", "{{json .}}"], timeout: 10),
             psRun.status == 0 else { return nil }
 
-        let stats = ContainerParsing.parseStats(statsRun.output)
         let infos = ContainerParsing.parsePS(psRun.output)
-        let merged = ContainerParsing.join(stats: stats, infos: infos)
+        let statsFailed = statsRun == nil || statsRun?.status != 0
+        if statsFailed && Self.statsFailureMustFailSample(infos: infos) { return nil }
+        let stats = statsFailed ? [] : ContainerParsing.parseStats(statsRun?.output ?? "")
+        guard !infos.isEmpty || !stats.isEmpty else { return [] }
+
+        // One batched inspect call carries StartedAt, FinishedAt, image ID and the
+        // compose project label for every container, avoiding per-container calls.
+        var inspects: [String: ContainerInspectInfo] = [:]
+        let ids = infos.map(\.id).filter { !$0.isEmpty }
+        if !ids.isEmpty,
+           let inspectRun = DockerProcess.run(
+               ["inspect", "--format", ContainerParsing.inspectFormat] + ids, timeout: 10),
+           inspectRun.status == 0 {
+            for info in ContainerParsing.parseInspect(inspectRun.output) {
+                inspects[info.id] = info
+            }
+        }
+
+        let merged = ContainerParsing.join(stats: stats, infos: infos, inspects: inspects)
         guard !merged.isEmpty else { return [] }
 
         var result: [ContainerSample] = []
-        for (index, base) in merged.enumerated() {
+        result.reserveCapacity(merged.count)
+        var topCount = 0
+        for base in merged {
             var processes: [ContainerProcess] = []
-            if index < topLimit {
+            if topCount < topLimit && base.isRunning {
+                topCount += 1
                 if let topRun = DockerProcess.run(
-                    ["top", base.id, "-eo", "pid,rss,comm,args"], timeout: 2),
+                    ["top", base.id, "-eo", "pid,rss,comm,args"], timeout: 5),
                     topRun.status == 0 {
                     processes = ContainerParsing.parseTop(topRun.output)
                 }
@@ -137,7 +168,11 @@ public final class ContainerSampler: @unchecked Sendable {
                                           memLimitBytes: base.memLimitBytes,
                                           processes: processes,
                                           isPaused: base.isPaused,
-                                          startedAt: base.startedAt))
+                                          startedAt: base.startedAt,
+                                          finishedAt: base.finishedAt,
+                                          state: base.state,
+                                          imageID: base.imageID,
+                                          project: base.project))
         }
         return result
     }

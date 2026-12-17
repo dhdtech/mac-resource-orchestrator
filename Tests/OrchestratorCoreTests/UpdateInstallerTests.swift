@@ -92,6 +92,79 @@ import Testing
     #expect(UpdateVerifier.teamIdentifier(fromCodesignOutput: "") == nil)
 }
 
+private func makeFakeApp(root: URL, bundleID: String) throws {
+    let contents = root.appendingPathComponent("Contents")
+    try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+    let plist: [String: Any] = ["CFBundleIdentifier": bundleID]
+    let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+    try data.write(to: contents.appendingPathComponent("Info.plist"))
+}
+
+private func runInstall(
+    runningTeam: String?,
+    candidateTeam: String?
+) async throws -> Result<Void, UpdateError> {
+    let fm = FileManager.default
+    let base = fm.temporaryDirectory.appendingPathComponent("orch-install-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: base) }
+    try fm.createDirectory(at: base, withIntermediateDirectories: true)
+
+    let targetApp = base.appendingPathComponent("Target.app")
+    let mountPoint = base.appendingPathComponent("Volumes/Update")
+    let sourceApp = mountPoint.appendingPathComponent("Candidate.app")
+    try makeFakeApp(root: targetApp, bundleID: "io.example.app")
+    try makeFakeApp(root: sourceApp, bundleID: "io.example.app")
+
+    let dmg = base.appendingPathComponent("update.dmg")
+    try Data("dmg".utf8).write(to: dmg)
+    let sha = try UpdateVerifier.sha256(ofFileAt: dmg)
+
+    let mountPlist = "<key>mount-point</key><string>\(mountPoint.path)</string>"
+    let appPath = targetApp.path
+    let sourcePath = sourceApp.path
+
+    let result = await UpdateInstaller(
+        executablePath: appPath + "/Contents/MacOS/X",
+        appBundlePath: appPath,
+        tmpDir: base.path,
+        run: { path, args in
+            switch (path, args.first) {
+            case ("/usr/bin/hdiutil", "attach"):
+                return .init(code: 0, stdout: mountPlist, stderr: "")
+            case ("/usr/bin/hdiutil", "detach"):
+                return .init(code: 0, stdout: "", stderr: "")
+            case ("/usr/bin/codesign", "--verify"):
+                return .init(code: 0, stdout: "", stderr: "")
+            case ("/usr/bin/codesign", "-dv"):
+                let app = args.last ?? ""
+                let team = app == appPath ? runningTeam : (app == sourcePath ? candidateTeam : nil)
+                return .init(code: 0, stdout: "", stderr: "TeamIdentifier=\(team ?? "not set")\n")
+            default:
+                return .init(code: 1, stdout: "", stderr: "unexpected command \(path) \(args)")
+            }
+        },
+        writeScript: { _, _ in },
+        spawnDetached: { _, _, _ in }
+    ).install(dmgPath: dmg, expectedSHA256: sha, version: "9.9.9")
+    return result
+}
+
+@Test func adHocRunningAppAllowsDeveloperIDCandidate() async throws {
+    let result = try await runInstall(runningTeam: nil, candidateTeam: "ABCDE12345")
+    if case .failure(let error) = result {
+        Issue.record("expected success, got \(error.reason)")
+    }
+}
+
+@Test func developerIDRunningAppRejectsMismatchedCandidateTeam() async throws {
+    let result = try await runInstall(runningTeam: "ABCDE12345", candidateTeam: "ZZZZZ99999")
+    guard case .failure(let error) = result else {
+        Issue.record("expected failure")
+        return
+    }
+    #expect(error.reason.hasPrefix("team-id-mismatch:"))
+}
+
 @Test func bundleIdentifierReadsInfoPlistAtAppRoot() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("orch-plist-\(UUID().uuidString)")
     let contents = dir.appendingPathComponent("X.app/Contents")

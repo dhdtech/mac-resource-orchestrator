@@ -1,8 +1,11 @@
 import Testing
+import Foundation
 @testable import OrchestratorCore
 
-private func p(_ pid: Int32, _ ppid: Int32, cpu: Double = 0, rss: UInt64 = 0, name: String = "x") -> ProcessSample {
-    ProcessSample(pid: pid, ppid: ppid, name: name, cpuPercent: cpu, rssBytes: rss, uid: 501, isFrozen: false)
+private func p(_ pid: Int32, _ ppid: Int32, cpu: Double = 0, rss: UInt64 = 0,
+               name: String = "x", startedAt: Date? = nil) -> ProcessSample {
+    ProcessSample(pid: pid, ppid: ppid, name: name, cpuPercent: cpu, rssBytes: rss,
+                  uid: 501, isFrozen: false, startedAt: startedAt)
 }
 
 @Test func groupsByRootAncestorAndSumsTotals() {
@@ -56,4 +59,23 @@ private func p(_ pid: Int32, _ ppid: Int32, cpu: Double = 0, rss: UInt64 = 0, na
     let kids = [p(11, 10, cpu: 1, rss: 500), p(12, 10, cpu: 9, rss: 100)]
     #expect(Grouping.sortedChildren(kids, by: .cpu).first?.pid == 12)
     #expect(Grouping.sortedChildren(kids, by: .memory).first?.pid == 11)
+}
+
+@Test func sortsGroupsByOldestTime() {
+    let now = Date(timeIntervalSince1970: 100_000)
+    let samples = [
+        p(10, 1, cpu: 90, rss: 900, name: "new",
+          startedAt: now.addingTimeInterval(-100)),
+        p(20, 1, cpu: 1, rss: 10, name: "old",
+          startedAt: now.addingTimeInterval(-9_000)),
+        p(21, 20, cpu: 1, rss: 10, name: "old",
+          startedAt: now.addingTimeInterval(-500))
+    ]
+    let groups = Grouping.groups(from: samples)
+    #expect(Grouping.sorted(groups, by: .time, now: now).first?.name == "old")
+    #expect(Grouping.sorted(groups, by: .time, ascending: true, now: now).first?.name == "new")
+    let old = groups.first { $0.name == "old" }!
+    #expect(old.oldestElapsed(at: now) == 9_000)
+    let kids = Grouping.sortedChildren(old.children, by: .time, now: now)
+    #expect(kids.first?.pid == 21)
 }

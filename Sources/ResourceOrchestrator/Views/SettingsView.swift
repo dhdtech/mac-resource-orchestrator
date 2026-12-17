@@ -133,7 +133,7 @@ struct SettingsView: View {
         case .general:
             GeneralSettingsView(model: model)
         case .about:
-            AboutView()
+            AboutView(model: model)
         }
     }
 }

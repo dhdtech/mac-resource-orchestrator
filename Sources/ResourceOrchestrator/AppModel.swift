@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import AppKit
 import UserNotifications
+import os
 import OrchestratorCore
 
 struct ShareBar: Identifiable, Equatable {
@@ -41,10 +42,17 @@ final class AppModel: ObservableObject {
             if oldValue != sortKey { rebuildGroupsAndRows() }
         }
     }
+    @Published var sortAscending: Bool = false {
+        didSet {
+            if oldValue != sortAscending { rebuildGroupsAndRows() }
+        }
+    }
     @Published var expanded: Set<Int32> = []
     @Published var showAllChildren: Set<Int32> = []
     @Published var containers: [ContainerSample] = []
     @Published var expandedContainers: Set<String> = []
+    @Published var expandedContainerProjects: Set<String> = []
+    @Published var pruningProjects: Set<String> = []
     @Published var toast: String?
     @Published var rules: [Rule] = RulesStore.defaults {
         didSet { store.save(rules) }
@@ -63,6 +71,8 @@ final class AppModel: ObservableObject {
     @Published var pane: SettingsPane = .rules
     @Published var detailPid: Int32?
     @Published var detailContext: String?
+    @Published var lastUpdateCheck: Date?
+    @Published var updateCheckState: UpdateCheckState = .idle
 
     /// The process currently shown in the details sheet, looked up in the live snapshot.
     var detailSample: ProcessSample? {
@@ -105,9 +115,14 @@ final class AppModel: ObservableObject {
 
     static let containerRuntimeKeywords = ["orbstack", "docker", "kiri", "com.docker", "virtualization"]
 
+    private static let lastUpdateCheckKey = "lastUpdateCheckDate"
+
     init() {
         rules = store.load()
         latestSnapshot = snapshot
+        if let stamp = UserDefaults.standard.object(forKey: Self.lastUpdateCheckKey) as? Date {
+            lastUpdateCheck = stamp
+        }
     }
 
     var groups: [ProcessGroup] { sortedGroups }
@@ -133,8 +148,20 @@ final class AppModel: ObservableObject {
         if updater == nil {
             let rawVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
             let appVersion = Semver(rawVersion) ?? Semver("0.1.0")!
-            let scheduler = UpdateScheduler(appVersion: appVersion) {
-                DispatchQueue.main.async { NSApp.terminate(nil) }
+            let logger = Logger(subsystem: "io.dhdtech.mac-resource-orchestrator", category: "updater")
+            let scheduler = UpdateScheduler(
+                appVersion: appVersion,
+                onReadyToQuit: { DispatchQueue.main.async { NSApp.terminate(nil) } },
+                log: { message in logger.notice("\(message, privacy: .public)") }
+            )
+            scheduler.onStateChange = { [weak self] state in
+                DispatchQueue.main.async { self?.updateCheckState = state }
+            }
+            scheduler.onCheckFinished = { [weak self] date in
+                DispatchQueue.main.async {
+                    self?.lastUpdateCheck = date
+                    UserDefaults.standard.set(date, forKey: Self.lastUpdateCheckKey)
+                }
             }
             scheduler.start()
             updater = scheduler
@@ -156,6 +183,13 @@ final class AppModel: ObservableObject {
 
     func stop() {
         clipboardRepair?.stop()
+    }
+
+    func checkForUpdates() {
+        guard let updater else { return }
+        guard updateCheckState != .checking, updateCheckState != .installing else { return }
+        updateCheckState = .checking
+        Task { await updater.checkOnce() }
     }
 
     func setSampleInterval(_ seconds: Double) {
@@ -208,10 +242,11 @@ final class AppModel: ObservableObject {
         isSampling = false
         latestSnapshot = newSnapshot
 
+        let now = Date()
         let groups = Grouping.groups(from: newSnapshot.processes)
-        let sorted = Grouping.sorted(groups, by: sortKey)
+        let sorted = Grouping.sorted(groups, by: sortKey, ascending: sortAscending, now: now)
         let decisions = engine.evaluate(rules: rules, groups: groups,
-                                        now: Date().timeIntervalSince1970)
+                                        now: now.timeIntervalSince1970)
         for d in decisions { perform(d) }
 
         let shouldPublish = isPopoverVisible
@@ -236,7 +271,8 @@ final class AppModel: ObservableObject {
     }
 
     private func rebuildGroupsAndRows() {
-        let sorted = Grouping.sorted(Grouping.groups(from: snapshot.processes), by: sortKey)
+        let sorted = Grouping.sorted(Grouping.groups(from: snapshot.processes),
+                                     by: sortKey, ascending: sortAscending)
         sortedGroups = sorted
         rebuildCachedRows(from: sorted)
         autoExpandRuntimeGroupIfNeeded()
@@ -252,7 +288,8 @@ final class AppModel: ObservableObject {
         groupRows = sorted.map { group in
             let members = [group.root] + group.children
             let canAct = members.contains { !ProcessRules.isProtected($0) }
-            let sortedChildren = Grouping.sortedChildren(group.children, by: sortKey)
+            let sortedChildren = Grouping.sortedChildren(group.children, by: sortKey,
+                                                         ascending: sortAscending)
             let children = sortedChildren.map { ChildRowModel(sample: $0, canAct: !ProcessRules.isProtected($0)) }
             return GroupRowModel(group: group,
                                  shareBars: Self.shareBars(for: group),
@@ -335,6 +372,34 @@ final class AppModel: ObservableObject {
         Task { [weak self] in
             await ContainerActions.kill(container.id)
             await self?.refreshContainers()
+        }
+    }
+
+    func toggleContainerProject(_ group: ContainerGroup) {
+        if expandedContainerProjects.contains(group.id) {
+            expandedContainerProjects.remove(group.id)
+        } else {
+            expandedContainerProjects.insert(group.id)
+        }
+    }
+
+    /// Stops and removes every container of a compose project, plus its networks,
+    /// volumes and exclusive images. Runs entirely off the main thread.
+    func killProject(_ project: String) {
+        let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !pruningProjects.contains(name) else { return }
+        pruningProjects.insert(name)
+        show("Pruning project \(name)…")
+        Task { [weak self] in
+            let result = await ContainerProjectActions.killProject(name)
+            guard let self else { return }
+            self.pruningProjects.remove(name)
+            if let error = result.error {
+                self.show("Prune failed: \(error)")
+            } else {
+                self.show("Pruned \(name) · \(result.removedContainers) containers · \(result.removedImageIDs.count) images")
+            }
+            await self.refreshContainers()
         }
     }
 

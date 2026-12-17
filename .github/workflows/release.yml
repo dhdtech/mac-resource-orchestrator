@@ -57,6 +57,11 @@ jobs:
           KEYCHAIN_PATH=$RUNNER_TEMP/build.keychain
           CERT_PATH=$RUNNER_TEMP/developer_id.p12
 
+          if [ -z "${APPLE_CERTIFICATE_P12:-}" ]; then
+            echo "APPLE_CERTIFICATE_P12 secret is empty" >&2
+            exit 1
+          fi
+
           echo "$APPLE_CERTIFICATE_P12" | base64 --decode -o "$CERT_PATH"
 
           security create-keychain -p "temp_keychain_password" "$KEYCHAIN_PATH"

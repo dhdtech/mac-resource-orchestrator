@@ -10,6 +10,11 @@ public struct ProcessGroup: Identifiable {
     public var rssGB: Double { Double(rssBytes) / 1_073_741_824 }
     public var allPIDs: [Int32] { [root.pid] + children.map(\.pid) }
 
+    /// Elapsed runtime of the longest-running (oldest) member of the group.
+    public func oldestElapsed(at now: Date = Date()) -> TimeInterval {
+        ([root] + children).map { $0.uptime(at: now) ?? 0 }.max() ?? 0
+    }
+
     public init(id: Int32, name: String, root: ProcessSample, children: [ProcessSample]) {
         self.id = id
         self.name = name
@@ -19,7 +24,7 @@ public struct ProcessGroup: Identifiable {
 }
 
 public enum SortKey: String, CaseIterable {
-    case cpu, memory
+    case cpu, memory, time
 }
 
 public enum Grouping {
@@ -61,21 +66,44 @@ public enum Grouping {
         }
     }
 
-    public static func sorted(_ groups: [ProcessGroup], by key: SortKey) -> [ProcessGroup] {
+    public static func sorted(_ groups: [ProcessGroup], by key: SortKey,
+                              ascending: Bool = false, now: Date = Date()) -> [ProcessGroup] {
         groups.sorted { a, b in
             switch key {
-            case .cpu: return a.cpuPercent > b.cpuPercent
-            case .memory: return a.rssBytes > b.rssBytes
+            case .cpu:
+                if a.cpuPercent != b.cpuPercent {
+                    return ascending ? a.cpuPercent < b.cpuPercent : a.cpuPercent > b.cpuPercent
+                }
+            case .memory:
+                if a.rssBytes != b.rssBytes {
+                    return ascending ? a.rssBytes < b.rssBytes : a.rssBytes > b.rssBytes
+                }
+            case .time:
+                let ta = a.oldestElapsed(at: now), tb = b.oldestElapsed(at: now)
+                if ta != tb { return ascending ? ta < tb : ta > tb }
+                if a.cpuPercent != b.cpuPercent { return a.cpuPercent > b.cpuPercent }
             }
+            return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
     }
 
-    public static func sortedChildren(_ children: [ProcessSample], by key: SortKey) -> [ProcessSample] {
+    public static func sortedChildren(_ children: [ProcessSample], by key: SortKey,
+                                      ascending: Bool = false, now: Date = Date()) -> [ProcessSample] {
         children.sorted { a, b in
             switch key {
-            case .cpu: return a.cpuPercent > b.cpuPercent
-            case .memory: return a.rssBytes > b.rssBytes
+            case .cpu:
+                if a.cpuPercent != b.cpuPercent {
+                    return ascending ? a.cpuPercent < b.cpuPercent : a.cpuPercent > b.cpuPercent
+                }
+            case .memory:
+                if a.rssBytes != b.rssBytes {
+                    return ascending ? a.rssBytes < b.rssBytes : a.rssBytes > b.rssBytes
+                }
+            case .time:
+                let ta = a.uptime(at: now) ?? 0, tb = b.uptime(at: now) ?? 0
+                if ta != tb { return ascending ? ta < tb : ta > tb }
             }
+            return a.pid < b.pid
         }
     }
 }

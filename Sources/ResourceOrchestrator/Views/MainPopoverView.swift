@@ -129,7 +129,7 @@ struct MainPopoverView: View {
 
     private var controls: some View {
         HStack {
-            sortControl
+            RowSortControl(model: model)
             Spacer(minLength: 0)
             Text("\(model.snapshot.processes.count) processes · \(model.groupRows.count) groups")
                 .font(.system(size: 11))
@@ -140,43 +140,6 @@ struct MainPopoverView: View {
         .padding(.horizontal, 16)
         .padding(.top, 4)
         .padding(.bottom, 12)
-    }
-
-    private var sortControl: some View {
-        HStack(spacing: 0) {
-            sortButton(title: "CPU ↓", key: .cpu, activeColor: Theme.cpuStat)
-            sortButton(title: "Memory", key: .memory, activeColor: Theme.blueInk)
-        }
-        .padding(2)
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(Theme.tint)
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Sort by")
-    }
-
-    private func sortButton(title: String, key: SortKey, activeColor: Color) -> some View {
-        let isOn = model.sortKey == key
-        return Button {
-            model.sortKey = key
-        } label: {
-            Text(title)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundColor(isOn ? activeColor : Theme.ink2)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 24)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(isOn ? Theme.card : Color.clear)
-                        .shadow(color: isOn ? Color.black.opacity(0.12) : Color.clear,
-                                radius: 1.5, x: 0, y: 1)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Sort by \(key == .cpu ? "CPU" : "Memory")")
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: - Armed rule strip
@@ -284,7 +247,7 @@ struct MainPopoverView: View {
 
     private var processListHeight: CGFloat {
         guard showsStandaloneContainers else { return 352 }
-        return max(120, 352 - (containersSectionOpen ? 186 : 38))
+        return max(120, 352 - (containersSectionOpen ? 274 : 38))
     }
 
     // MARK: - Process list
@@ -431,9 +394,10 @@ struct GroupCardView: View {
                             model.showAllChildren.insert(group.id)
                         }
                     }
-                    ForEach(attachedContainers) { container in
-                        ContainerRowView(model: model, container: container, embedded: true)
-                    }
+                    ContainerGroupsListView(model: model, containers: attachedContainers)
+                        .padding(.horizontal, 8)
+                        .padding(.top, 6)
+                        .padding(.bottom, 8)
                 }
             } else {
                 ProcessRowView(sample: group.root,

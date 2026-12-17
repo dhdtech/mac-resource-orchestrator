@@ -121,9 +121,11 @@ Rules and settings live on disk so they survive the update; running processes ar
 
 ## Credits
 
+Developer: **DHDTech.io LLC** — <https://dhdtech.io> · Contact: <support@dhdtech.io>
+
 The terminal-copy unwrap logic in [`Sources/OrchestratorCore/TerminalCopyRepair.swift`](Sources/OrchestratorCore/TerminalCopyRepair.swift)
 is ported from [Despacer](https://github.com/MattSenter/despacer) by Matt Senter, MIT License.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). © 2026 dhdtech. Source: <https://github.com/dhdtech/mac-resource-orchestrator>.
+MIT — see [`LICENSE`](LICENSE). © 2026 DHDTech.io LLC. Source: <https://github.com/dhdtech/mac-resource-orchestrator>.

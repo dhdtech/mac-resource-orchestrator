@@ -44,7 +44,8 @@ enum RowFormat {
 enum RowMetrics {
     static let cpuWidth: CGFloat = 46
     static let ramWidth: CGFloat = 56
-    static let actionsWidth: CGFloat = 112
+    static let timeWidth: CGFloat = 56
+    static let actionsWidth: CGFloat = 86
     static let gap: CGFloat = 8
     static let childIndent: CGFloat = 50
 }
@@ -59,7 +60,9 @@ enum UptimeStyle {
     }
 
     static func color(_ interval: TimeInterval) -> Color {
-        interval >= veryLongRunningThreshold ? Theme.cpuHot : Theme.cpuStat
+        if interval >= veryLongRunningThreshold { return Theme.cpuHot }
+        if interval >= longRunningThreshold { return Theme.cpuStat }
+        return Theme.ink2
     }
 }
 
@@ -97,8 +100,8 @@ struct UptimeBadge: View {
 }
 
 @ViewBuilder
-func longRunningBadge(for sample: ProcessSample, now: Date = Date()) -> some View {
-    if let interval = sample.uptime(at: now), UptimeStyle.isLongRunning(interval) {
+func uptimeBadge(for sample: ProcessSample, now: Date = Date()) -> some View {
+    if let interval = sample.uptime(at: now) {
         UptimeBadge(interval: interval)
     }
 }
@@ -204,6 +207,57 @@ struct StatCell: View {
     }
 }
 
+struct RowSortControl: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sortButton(.cpu, title: "CPU", label: "CPU", activeColor: Theme.cpuStat)
+            sortButton(.memory, title: "MEM", label: "Memory", activeColor: Theme.blueInk)
+            sortButton(.time, title: "TIME", label: "Time", activeColor: Theme.greenInk)
+        }
+        .padding(2)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Theme.tint)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Sort by")
+    }
+
+    private func sortButton(_ key: SortKey, title: String, label: String,
+                            activeColor: Color) -> some View {
+        let isOn = model.sortKey == key
+        let arrow = isOn ? (model.sortAscending ? " ↑" : " ↓") : ""
+        return Button {
+            if model.sortKey == key {
+                model.sortAscending.toggle()
+            } else {
+                model.sortKey = key
+                model.sortAscending = false
+            }
+        } label: {
+            Text(title + arrow)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(isOn ? activeColor : Theme.ink2)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(isOn ? Theme.card : Color.clear)
+                        .shadow(color: isOn ? Color.black.opacity(0.12) : Color.clear,
+                                radius: 1.5, x: 0, y: 1)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Sort by \(label)")
+        .accessibilityLabel("Sort by \(label)")
+        .accessibilityValue(isOn ? (model.sortAscending ? "Ascending" : "Descending") : "Not selected")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 struct RowIconButton: View {
     let systemName: String
     let baseColor: Color
@@ -211,6 +265,7 @@ struct RowIconButton: View {
     let hoverBackground: Color
     let accessibilityLabel: String
     let action: () -> Void
+    var tooltip: String? = nil
 
     @State private var hovering = false
 
@@ -228,34 +283,7 @@ struct RowIconButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(accessibilityLabel)
-        .accessibilityLabel(accessibilityLabel)
-    }
-}
-
-struct KillAllButton: View {
-    let accessibilityLabel: String
-    let action: () -> Void
-
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Text("Kill all")
-                .font(.system(size: 10, weight: .semibold))
-                .lineLimit(1)
-                .foregroundColor(hovering ? Theme.redInk : Theme.ink2)
-                .padding(.horizontal, 6)
-                .frame(height: 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(hovering ? Theme.red.opacity(0.12) : Theme.tint)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help("Kill all (SIGTERM → SIGKILL)")
+        .help(tooltip ?? accessibilityLabel)
         .accessibilityLabel(accessibilityLabel)
     }
 }
@@ -299,7 +327,7 @@ struct GroupRowView: View {
                                 .foregroundColor(Theme.ink)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
-                            longRunningBadge(for: group.root)
+                            uptimeBadge(for: group.root)
                             Text("\(count)")
                                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                 .foregroundColor(Theme.ink2)
@@ -326,7 +354,8 @@ struct GroupRowView: View {
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityLabel("\(group.name), \(count) processes, \(RowFormat.oneDecimal(group.cpuPercent))% CPU, \(RowFormat.gb(group.rssGB)) GB RAM")
+            .help(isExpanded ? "Collapse \(group.name)" : "Expand \(group.name)")
+            .accessibilityLabel("\(group.name), \(count) processes, \(RowFormat.oneDecimal(group.cpuPercent))% CPU, \(RowFormat.gb(group.rssGB)) GB RAM, \(DurationFormat.short(group.oldestElapsed())) oldest")
             .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
 
             StatCell(label: "CPU",
@@ -343,6 +372,13 @@ struct GroupRowView: View {
                      weight: .medium,
                      width: RowMetrics.ramWidth,
                      fontSize: 12)
+            StatCell(label: "TIME",
+                     value: DurationFormat.short(group.oldestElapsed()),
+                     unit: "",
+                     valueColor: Theme.ink2,
+                     weight: .medium,
+                     width: RowMetrics.timeWidth,
+                     fontSize: 11.5)
 
             HStack(spacing: 4) {
                 RowIconButton(systemName: "info.circle",
@@ -353,16 +389,21 @@ struct GroupRowView: View {
                               action: onShowDetails)
                 if canAct {
                     RowIconButton(systemName: isFrozen ? "play.fill" : "pause.fill",
-                                  baseColor: isFrozen ? Theme.blue : Theme.muted,
-                                  hoverColor: Theme.blue,
-                                  hoverBackground: Theme.blue.opacity(0.1),
+                                  baseColor: Theme.cpuStat,
+                                  hoverColor: Theme.cpuStat,
+                                  hoverBackground: Theme.cpuStat.opacity(0.12),
                                   accessibilityLabel: isFrozen ? "Resume all \(group.name) processes" : "Freeze all \(group.name) processes",
                                   action: onToggleFreeze)
-                    KillAllButton(accessibilityLabel: "Kill all \(group.name) processes",
-                                  action: onKillAll)
+                    RowIconButton(systemName: "xmark",
+                                  baseColor: Theme.red,
+                                  hoverColor: Theme.redInk,
+                                  hoverBackground: Theme.red.opacity(0.12),
+                                  accessibilityLabel: "Kill all \(group.name) processes",
+                                  action: onKillAll,
+                                  tooltip: "Kill all (SIGTERM → SIGKILL)")
                 } else {
-                    ProtectedLock()
                     Spacer(minLength: 0)
+                    ProtectedLock()
                 }
             }
             .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
@@ -407,7 +448,7 @@ struct ChildRowView: View {
                         .foregroundColor(Theme.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    longRunningBadge(for: sample)
+                    uptimeBadge(for: sample)
                     if sample.isFrozen {
                         Text("FROZEN")
                             .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
@@ -440,6 +481,13 @@ struct ChildRowView: View {
                      weight: .medium,
                      width: RowMetrics.ramWidth,
                      fontSize: 11.5)
+            StatCell(label: nil,
+                     value: sample.uptime().map { DurationFormat.short($0) } ?? "—",
+                     unit: "",
+                     valueColor: Theme.ink2,
+                     weight: .medium,
+                     width: RowMetrics.timeWidth,
+                     fontSize: 11)
 
             HStack(spacing: 4) {
                 RowIconButton(systemName: "info.circle",
@@ -450,22 +498,22 @@ struct ChildRowView: View {
                               action: onShowDetails)
                 if canAct {
                     RowIconButton(systemName: sample.isFrozen ? "play.fill" : "pause.fill",
-                                  baseColor: sample.isFrozen ? Theme.blue : Theme.muted,
-                                  hoverColor: Theme.blue,
-                                  hoverBackground: Theme.blue.opacity(0.1),
+                                  baseColor: Theme.cpuStat,
+                                  hoverColor: Theme.cpuStat,
+                                  hoverBackground: Theme.cpuStat.opacity(0.12),
                                   accessibilityLabel: sample.isFrozen
                                     ? "Resume \(sample.name) pid \(sample.pid)"
                                     : "Freeze \(sample.name) pid \(sample.pid)",
                                   action: onToggleFreeze)
                     RowIconButton(systemName: "xmark",
-                                  baseColor: Theme.muted,
-                                  hoverColor: Theme.red,
-                                  hoverBackground: Theme.red.opacity(0.1),
+                                  baseColor: Theme.red,
+                                  hoverColor: Theme.redInk,
+                                  hoverBackground: Theme.red.opacity(0.12),
                                   accessibilityLabel: "Kill \(sample.name) pid \(sample.pid)",
                                   action: onKill)
                 } else {
-                    ProtectedLock()
                     Spacer(minLength: 0)
+                    ProtectedLock()
                 }
             }
             .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
@@ -523,7 +571,7 @@ struct ProcessRowView: View {
                             .foregroundColor(Theme.ink)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                        longRunningBadge(for: sample)
+                        uptimeBadge(for: sample)
                     }
                     HStack(spacing: 6) {
                         Text(subtitleText)
@@ -559,6 +607,13 @@ struct ProcessRowView: View {
                      weight: .medium,
                      width: RowMetrics.ramWidth,
                      fontSize: 12)
+            StatCell(label: "TIME",
+                     value: sample.uptime().map { DurationFormat.short($0) } ?? "—",
+                     unit: "",
+                     valueColor: Theme.ink2,
+                     weight: .medium,
+                     width: RowMetrics.timeWidth,
+                     fontSize: 11.5)
 
             HStack(spacing: 4) {
                 RowIconButton(systemName: "info.circle",
@@ -569,22 +624,22 @@ struct ProcessRowView: View {
                               action: onShowDetails)
                 if canAct {
                     RowIconButton(systemName: sample.isFrozen ? "play.fill" : "pause.fill",
-                                  baseColor: sample.isFrozen ? Theme.blue : Theme.muted,
-                                  hoverColor: Theme.blue,
-                                  hoverBackground: Theme.blue.opacity(0.1),
+                                  baseColor: Theme.cpuStat,
+                                  hoverColor: Theme.cpuStat,
+                                  hoverBackground: Theme.cpuStat.opacity(0.12),
                                   accessibilityLabel: sample.isFrozen
                                     ? "Resume \(sample.name) pid \(sample.pid)"
                                     : "Freeze \(sample.name) pid \(sample.pid)",
                                   action: onToggleFreeze)
                     RowIconButton(systemName: "xmark",
-                                  baseColor: Theme.muted,
-                                  hoverColor: Theme.red,
-                                  hoverBackground: Theme.red.opacity(0.1),
+                                  baseColor: Theme.red,
+                                  hoverColor: Theme.redInk,
+                                  hoverBackground: Theme.red.opacity(0.12),
                                   accessibilityLabel: "Kill \(sample.name) pid \(sample.pid)",
                                   action: onKill)
                 } else {
-                    ProtectedLock()
                     Spacer(minLength: 0)
+                    ProtectedLock()
                 }
             }
             .frame(width: RowMetrics.actionsWidth, alignment: .trailing)
@@ -631,5 +686,7 @@ struct ShowMoreButton: View {
                 .frame(height: 1)
         }
         .onHover { hovering = $0 }
+        .help(title)
+        .accessibilityLabel(title)
     }
 }

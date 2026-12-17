@@ -169,6 +169,19 @@ private let gib: UInt64 = 1_073_741_824
     #expect(noStart.uptime(at: now) == nil)
 }
 
+@Test func statsFailureFailsSampleWhenAnyContainerIsRunning() {
+    let running = [ContainerInfo(id: "a", name: "a", image: "img", command: "run", state: "running")]
+    #expect(ContainerSampler.statsFailureMustFailSample(infos: running))
+    let paused = [ContainerInfo(id: "b", name: "b", image: "img", command: "run", state: "paused")]
+    #expect(ContainerSampler.statsFailureMustFailSample(infos: paused))
+}
+
+@Test func statsFailureToleratedWhenNothingIsRunning() {
+    #expect(!ContainerSampler.statsFailureMustFailSample(infos: []))
+    let stopped = [ContainerInfo(id: "a", name: "a", image: "img", command: "run", state: "exited")]
+    #expect(!ContainerSampler.statsFailureMustFailSample(infos: stopped))
+}
+
 @Test func parsePSSkipsMalformedAndEmpty() {
     #expect(ContainerParsing.parsePS("").isEmpty)
     #expect(ContainerParsing.parsePS("nope").isEmpty)
