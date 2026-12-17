@@ -9,15 +9,32 @@ public struct AppSettings: Codable, Equatable {
     public var sampleIntervalSeconds: Double
     public var pinOpensPanel: Bool
     public var notifyOnRuleAction: Bool
+    public var repairTerminalPaste: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case menuBarReadout, sampleIntervalSeconds, pinOpensPanel, notifyOnRuleAction
+        case repairTerminalPaste
+    }
 
     public init(menuBarReadout: MenuBarReadout = .cpuAndRAM,
                 sampleIntervalSeconds: Double = 2.0,
                 pinOpensPanel: Bool = true,
-                notifyOnRuleAction: Bool = true) {
+                notifyOnRuleAction: Bool = true,
+                repairTerminalPaste: Bool = true) {
         self.menuBarReadout = menuBarReadout
         self.sampleIntervalSeconds = sampleIntervalSeconds
         self.pinOpensPanel = pinOpensPanel
         self.notifyOnRuleAction = notifyOnRuleAction
+        self.repairTerminalPaste = repairTerminalPaste
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        menuBarReadout = try container.decode(MenuBarReadout.self, forKey: .menuBarReadout)
+        sampleIntervalSeconds = try container.decode(Double.self, forKey: .sampleIntervalSeconds)
+        pinOpensPanel = try container.decode(Bool.self, forKey: .pinOpensPanel)
+        notifyOnRuleAction = try container.decode(Bool.self, forKey: .notifyOnRuleAction)
+        repairTerminalPaste = try container.decodeIfPresent(Bool.self, forKey: .repairTerminalPaste) ?? true
     }
 
     public static let defaultDirectory: URL = {

@@ -38,6 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
         AppModel.shared.start()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        AppModel.shared.stop()
+    }
+
     // MARK: - Status item interaction
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {

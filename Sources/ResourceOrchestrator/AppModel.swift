@@ -55,6 +55,9 @@ final class AppModel: ObservableObject {
             if timer != nil, oldValue.sampleIntervalSeconds != settings.sampleIntervalSeconds {
                 scheduleTimer()
             }
+            if oldValue.repairTerminalPaste != settings.repairTerminalPaste {
+                clipboardRepair?.setEnabled(settings.repairTerminalPaste)
+            }
         }
     }
     @Published var pane: SettingsPane = .rules
@@ -93,6 +96,7 @@ final class AppModel: ObservableObject {
     private var toastTask: Task<Void, Never>?
     private var requestedNotifications = false
     private var updater: UpdateScheduler?
+    private var clipboardRepair: ClipboardRepairService?
     private var autoExpandedRuntimeGroupID: Int32?
     private var isSampling = false
     private var latestSnapshot: MachineSnapshot?
@@ -143,6 +147,15 @@ final class AppModel: ObservableObject {
             refresh()
         }
         startContainerRefresh()
+        if clipboardRepair == nil {
+            let service = ClipboardRepairService(enabled: settings.repairTerminalPaste)
+            service.start()
+            clipboardRepair = service
+        }
+    }
+
+    func stop() {
+        clipboardRepair?.stop()
     }
 
     func setSampleInterval(_ seconds: Double) {

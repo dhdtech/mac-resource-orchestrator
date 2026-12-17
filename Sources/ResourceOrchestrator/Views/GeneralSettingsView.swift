@@ -18,6 +18,7 @@ struct GeneralSettingsView: View {
                     sampleIntervalRow
                     pinOpensPanelRow
                     notifyRow
+                    repairTerminalPasteRow
                 }
                 .padding(.leading, 20)
                 .padding(.trailing, 16)
@@ -110,6 +111,16 @@ struct GeneralSettingsView: View {
                 .toggleStyle(LensSwitchToggleStyle())
                 .labelsHidden()
                 .accessibilityLabel("Notify when a rule acts")
+        }
+    }
+
+    private var repairTerminalPasteRow: some View {
+        SettingsRow(title: "Repair wrapped terminal paste",
+                    description: "Rejoin lines hard-wrapped by terminal apps when copying.") {
+            Toggle("", isOn: settingBinding(\.repairTerminalPaste))
+                .toggleStyle(LensSwitchToggleStyle())
+                .labelsHidden()
+                .accessibilityLabel("Repair wrapped terminal paste")
         }
     }
 
